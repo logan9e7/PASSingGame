@@ -47,3 +47,7 @@ bash tools/test.sh
 This imports/parses the project, runs 85 rules assertions, runs a headless practice smoke check, and starts four real Godot processes over loopback ENet. The network check covers admission, calling, PASS/ACK, movement into a catch, scoring and the next round on every peer. Reports are written under ignored `artifacts/`. Loopback success does not establish internet latency, Android performance or physical touch usability.
 
 See [the design direction](docs/VISION.md), [architecture](docs/ARCHITECTURE.md) and [release progress](docs/PROGRESS.md).
+
+## Browser version
+
+[Open the 3D web preview](https://passing-game-3d.vangalayadhuvamshisu.chatgpt.site) and choose **Practice**. Requires a current browser with WebGL 2. Online browser rooms are not connected yet. See [web build notes](docs/WEB.md) for export and packaging instructions.

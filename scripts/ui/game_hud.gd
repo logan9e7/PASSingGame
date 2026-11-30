@@ -157,13 +157,19 @@ func _build_menu() -> void:
 		color_picker.add_item(text)
 	menu_box.add_child(color_picker)
 	menu_box.add_child(button("Practice · you + 3 bots", _practice))
-	menu_box.add_child(button("Create a private LAN room", _host))
-	ip_input = field("Host IP address (same network)", "127.0.0.1")
-	menu_box.add_child(ip_input)
-	code_input = field("6-character room code", "")
-	code_input.max_length = 6
-	menu_box.add_child(code_input)
-	menu_box.add_child(button("Join private room", _join))
+	if OS.has_feature("web"):
+		menu_box.add_child(label("WEB PREVIEW · PRACTICE WITH BOTS", 16, LIME))
+		var browser_note := label("Online rooms are coming next. Try the original chase rules here.", 16)
+		browser_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		menu_box.add_child(browser_note)
+	else:
+		menu_box.add_child(button("Create a private LAN room", _host))
+		ip_input = field("Host IP address (same network)", "127.0.0.1")
+		menu_box.add_child(ip_input)
+		code_input = field("6-character room code", "")
+		code_input.max_length = 6
+		menu_box.add_child(code_input)
+		menu_box.add_child(button("Join private room", _join))
 	var links := HBoxContainer.new()
 	links.add_child(button("How to play", _rules))
 	links.add_child(button("Survival records", _records))

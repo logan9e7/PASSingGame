@@ -54,9 +54,12 @@ func start_practice(display_name: String, color: int) -> void:
 	notice.emit("Practice · keyboard or joystick to move. Call a runner to begin.")
 
 func host_room(display_name: String, color: int, port: int = DEFAULT_PORT) -> Error:
+	if OS.has_feature("web"):
+		notice.emit("Browser preview supports practice. Online rooms are coming next.")
+		return ERR_UNAVAILABLE
 	leave(false)
-	var peer := ENetMultiplayerPeer.new()
-	var error := peer.create_server(port, 7)
+	var peer = ClassDB.instantiate("ENetMultiplayerPeer")
+	var error: Error = peer.create_server(port, 7)
 	if error != OK:
 		notice.emit("Cannot host on UDP port %d (%s)." % [port, error_string(error)])
 		return error
@@ -72,12 +75,15 @@ func host_room(display_name: String, color: int, port: int = DEFAULT_PORT) -> Er
 	return OK
 
 func join_room(display_name: String, color: int, address: String, code: String, port: int = DEFAULT_PORT) -> Error:
+	if OS.has_feature("web"):
+		notice.emit("Browser preview supports practice. Online rooms are coming next.")
+		return ERR_UNAVAILABLE
 	leave(false)
 	desired_name = display_name
 	desired_color = color
 	room_code = code.strip_edges().to_upper()
-	var peer := ENetMultiplayerPeer.new()
-	var error := peer.create_client(address.strip_edges(), port)
+	var peer = ClassDB.instantiate("ENetMultiplayerPeer")
+	var error: Error = peer.create_client(address.strip_edges(), port)
 	if error != OK:
 		notice.emit("Could not connect: " + error_string(error))
 		return error
