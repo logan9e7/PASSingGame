@@ -8,6 +8,8 @@ signal action_requested(kind: String, recipient: int)
 signal leave_requested
 signal menu_changed(open: bool)
 
+const Catalog = preload("res://scripts/core/avatar_catalog.gd")
+const AvatarScene = preload("res://scripts/world/avatar.gd")
 const INK := Color("edf4df")
 const LIME := Color("e6f778")
 var root: Control
@@ -33,6 +35,12 @@ var toast_time := 0.0
 var modal: PanelContainer
 var modal_text: RichTextLabel
 var touch: TouchControls
+var duck_held := false
+var movement_buttons: HBoxContainer
+var avatar_editor: PanelContainer
+var avatar_preview: PlaygroundAvatar
+var avatar_profile: Dictionary = {}
+var _appearance_selectors: Dictionary = {}
 var _action_key := ""
 var _last_state: Dictionary = {}
 var _local_id := 1
@@ -60,6 +68,8 @@ func _ready() -> void:
 	_build_hud()
 	_build_menu()
 	_build_modal()
+	_build_avatar_editor()
+	_load_avatar()
 	touch = TouchControls.new()
 	root.add_child(touch)
 	show_menu(true)
@@ -126,11 +136,31 @@ func _build_hud() -> void:
 	toast.offset_bottom = 180
 	toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(toast)
-	var controls := label("WASD / arrows · move     Right mouse / swipe · look     Esc · menu", 14)
+	movement_buttons = HBoxContainer.new()
+	movement_buttons.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	movement_buttons.offset_left = -410
+	movement_buttons.offset_top = -83
+	movement_buttons.offset_right = -22
+	movement_buttons.offset_bottom = -30
+	root.add_child(movement_buttons)
+	movement_buttons.add_theme_constant_override("separation", 6)
+	for pair in [["Jump", "jump"], ["High", "high_jump"], ["Slide", "slide"]]:
+		var kind: String = pair[1]
+		var move_button := button(pair[0], func(): action_requested.emit(kind, 0))
+		move_button.focus_mode = Control.FOCUS_NONE
+		movement_buttons.add_child(move_button)
+	var duck_button := Button.new()
+	duck_button.text = "Duck"
+	duck_button.custom_minimum_size.y = 46
+	duck_button.focus_mode = Control.FOCUS_NONE
+	duck_button.button_down.connect(func(): duck_held = true)
+	duck_button.button_up.connect(func(): duck_held = false)
+	movement_buttons.add_child(duck_button)
+	var controls := label("WASD move · Space jump · Shift+Space high · Ctrl slide · hold C duck · right drag look", 14)
 	controls.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	controls.offset_left = -310
+	controls.offset_left = -420
 	controls.offset_top = -26
-	controls.offset_right = 360
+	controls.offset_right = 420
 	root.add_child(controls)
 
 func _build_menu() -> void:
@@ -156,6 +186,8 @@ func _build_menu() -> void:
 	for text in ["Lime shirt", "Lavender shirt", "Coral shirt", "Sky shirt", "Rose shirt", "Mint shirt", "Gold shirt", "Ice shirt"]:
 		color_picker.add_item(text)
 	menu_box.add_child(color_picker)
+	color_picker.item_selected.connect(func(_index): _save_avatar())
+	menu_box.add_child(button("Customize your avatar", _open_avatar))
 	menu_box.add_child(button("Practice · you + 3 bots", _practice))
 	if OS.has_feature("web"):
 		menu_box.add_child(label("WEB PREVIEW · PRACTICE WITH BOTS", 16, LIME))
@@ -263,6 +295,8 @@ func update_state(state: Dictionary, local_id: int) -> void:
 
 func show_menu(open: bool) -> void:
 	menu.visible = open
+	duck_held = false
+	movement_buttons.visible = not open and Session.active
 	menu_button.text = "Resume" if open else "Menu"
 	if touch != null:
 		touch.enabled = not open and not modal.visible
@@ -284,10 +318,12 @@ func _process(delta: float) -> void:
 
 func _practice() -> void:
 	if _valid_name():
+		_save_avatar()
 		practice_requested.emit(name_input.text.strip_edges(), color_picker.selected)
 
 func _host() -> void:
 	if _valid_name():
+		_save_avatar()
 		host_requested.emit(name_input.text.strip_edges(), color_picker.selected)
 
 func _join() -> void:
@@ -301,6 +337,7 @@ func _join() -> void:
 		error_label.text = "Enter the 6-character room code."
 		code_input.grab_focus()
 		return
+	_save_avatar()
 	join_requested.emit(name_input.text.strip_edges(), color_picker.selected, ip_input.text, code_input.text)
 
 func _valid_name() -> bool:
@@ -312,7 +349,7 @@ func _valid_name() -> bool:
 	return true
 
 func _rules() -> void:
-	modal_text.text = "[font_size=28]THE WAY WE PLAYED.[/font_size]\n\nFour or more players. One chaser; everyone else runs.\n\nThe chaser calls a runner’s name. That runner becomes the active target. Only touching that player counts.\n\nOnly the active target can PASS. Say PASS and another runner’s name, then select them. The named player says yes and presses ACKNOWLEDGE. Until then, the old target stays active. A catch before acknowledgement wins.\n\nUnlimited passes. No immediate passing back to the previous target. No powers, combat or safe zones.\n\nCross the yellow boundary and you are out until next round. If the target goes out, the chaser calls another runner. If the chaser goes out or no runners remain, stop the round without a winner.\n\nThe caught player becomes the next chaser. Survival streaks carry across rounds until you become chaser.\n\nWASD / arrows move. Hold right mouse to look, or Tab to capture the mouse. Touch: joystick on the left, swipe on the right. Use your own group voice call; speech is not verified."
+	modal_text.text = "[font_size=28]THE WAY WE PLAYED.[/font_size]\n\nFour or more players. One chaser; everyone else runs.\n\nThe chaser calls a runner’s name. That runner becomes the active target. Only touching that player counts.\n\nOnly the active target can PASS. Say PASS and another runner’s name, then select them. The named player says yes and presses ACKNOWLEDGE. Until then, the old target stays active. A catch before acknowledgement wins.\n\nUnlimited passes. No immediate passing back to the previous target. No powers, combat or safe zones.\n\nCross the yellow boundary and you are out until next round. If the target goes out, the chaser calls another runner. If the chaser goes out or no runners remain, stop the round without a winner.\n\nThe caught player becomes the next chaser. Survival streaks carry across rounds until you become chaser.\n\nWASD / arrows move. Hold right mouse to look, or Tab to capture the mouse. Touch: joystick on the left, swipe on the right. Movement: Space jumps; Shift+Space high-jumps; Ctrl slides while moving; hold C to duck. Touch: use the four movement buttons. Jump orange hurdles, high-jump purple walls, duck under blue gates and slide under coral gates. Bodies must physically overlap to catch. Use your own group voice call; speech is not verified."
 	modal.show()
 	touch.enabled = false
 	menu_changed.emit(true)
@@ -332,6 +369,7 @@ func _records() -> void:
 
 func close_modal() -> void:
 	modal.hide()
+	avatar_editor.hide()
 	touch.enabled = not menu.visible
 	menu_changed.emit(menu.visible)
 
@@ -379,3 +417,112 @@ func panel() -> PanelContainer:
 	style.set_border_width_all(1)
 	item.add_theme_stylebox_override("panel", style)
 	return item
+
+func _build_avatar_editor() -> void:
+	avatar_editor = panel()
+	avatar_editor.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	avatar_editor.offset_left = -290
+	avatar_editor.offset_right = 290
+	avatar_editor.offset_top = -315
+	avatar_editor.offset_bottom = 315
+	root.add_child(avatar_editor)
+	var scroll := ScrollContainer.new()
+	avatar_editor.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 8)
+	scroll.add_child(box)
+	box.add_child(label("YOUR PLAYGROUND PERSONA", 23, LIME))
+	var container := SubViewportContainer.new()
+	container.custom_minimum_size = Vector2(460, 175)
+	container.stretch = true
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(container)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(460, 175)
+	viewport.own_world_3d = true
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+	container.add_child(viewport)
+	var world := Node3D.new()
+	viewport.add_child(world)
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-35, -35, 0)
+	light.light_energy = 1.0
+	world.add_child(light)
+	var environment := WorldEnvironment.new()
+	var settings := Environment.new()
+	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	settings.ambient_light_color = Color("d7e6e1")
+	settings.ambient_light_energy = 0.65
+	environment.environment = settings
+	world.add_child(environment)
+	var camera := Camera3D.new()
+	world.add_child(camera)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 2.7
+	camera.position = Vector3(2.5, 1.6, -4)
+	camera.look_at(Vector3(0, 1.1, 0))
+	camera.current = true
+	avatar_preview = AvatarScene.new()
+	avatar_preview.player_id = 1
+	world.add_child(avatar_preview)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 5)
+	box.add_child(grid)
+	var choices := {"skin": ["Skin tone", "Porcelain", "Sand", "Honey", "Bronze", "Cocoa", "Ebony"],
+		"style": ["Hair style", "Crop", "Spikes", "Bun", "Shaved"],
+		"hair": ["Hair color", "Ink", "Chestnut", "Copper", "Blond", "Violet", "Coral"],
+		"shorts": ["Trousers", "Slate", "Plum", "Rust", "Forest", "Sand", "Charcoal"],
+		"accessory": ["Accessory", "None", "Headband", "Backpack"]}
+	for key in choices:
+		grid.add_child(label(choices[key][0], 17))
+		var select := OptionButton.new()
+		select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for i in range(1, choices[key].size()):
+			select.add_item(choices[key][i])
+		var choice_key: String = key
+		select.item_selected.connect(func(index):
+			avatar_profile[choice_key] = index
+			_save_avatar()
+			_refresh_avatar_preview())
+		grid.add_child(select)
+		_appearance_selectors[key] = select
+	box.add_child(label("Shirt color is selected in the main menu. Same moves for everyone.", 14))
+	box.add_child(button("Save avatar · back to playground", close_modal))
+	avatar_editor.hide()
+
+func _open_avatar() -> void:
+	for key in _appearance_selectors:
+		_appearance_selectors[key].select(int(avatar_profile.get(key, 0)))
+	_refresh_avatar_preview()
+	avatar_editor.show()
+	touch.enabled = false
+	menu_changed.emit(true)
+
+func _refresh_avatar_preview() -> void:
+	var data := {"position": Vector2.ZERO, "y": 0.0, "vy": 0.0, "pose": "stand", "eliminated": false, "name": "", "color": color_picker.selected, "avatar": avatar_profile}
+	avatar_preview.update_player(data, {"chaser": 0, "target": 0, "phase": "lobby"}, 0)
+	avatar_preview.name_label.hide()
+	avatar_preview.role_label.hide()
+
+func _load_avatar() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://avatar.cfg") == OK:
+		var saved: Variant = config.get_value("avatar", "profile", {})
+		avatar_profile = Catalog.clean(saved if saved is Dictionary else {})
+		color_picker.select(clampi(int(config.get_value("avatar", "shirt", 0)), 0, 7))
+	else:
+		avatar_profile = Catalog.clean({})
+	Session.desired_avatar = avatar_profile.duplicate()
+
+func _save_avatar() -> void:
+	avatar_profile = Catalog.clean(avatar_profile)
+	Session.customize_avatar(avatar_profile, color_picker.selected)
+	var config := ConfigFile.new()
+	config.set_value("avatar", "profile", avatar_profile)
+	config.set_value("avatar", "shirt", color_picker.selected)
+	if config.save("user://avatar.cfg") != OK:
+		show_notice("Avatar works for this session, but could not be saved on this device.")

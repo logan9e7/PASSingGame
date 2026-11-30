@@ -49,6 +49,29 @@ func _ready() -> void:
 			_tree(Vector3(x, 0, z), false)
 	for center in Rules.BENCHES:
 		_bench(Vector3(center.x, 0, center.y))
+	for o in Rules.OBSTACLES:
+		if o.kind == "bench":
+			continue
+		var colors := {"hurdle": Color("efae62"), "wall": Color("9881c6"), "gate": Color("5eacb2"), "slide_gate": Color("e28f83"), "post": Color("365c55"), "step": Color("839e64")}
+		var at := Vector3(o.p.x, (o.bottom + o.top) * 0.5, o.p.y)
+		var size := Vector3(o.half.x * 2, o.top - o.bottom, o.half.y * 2)
+		box(at, size, colors[o.kind])
+		var body := StaticBody3D.new()
+		body.position = at
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		collision.shape = shape
+		body.add_child(collision)
+		add_child(body)
+		if o.kind in ["hurdle", "wall", "gate", "slide_gate"]:
+			var sign := Label3D.new()
+			sign.text = {"hurdle": "JUMP", "wall": "HIGH JUMP", "gate": "DUCK", "slide_gate": "SLIDE"}[o.kind]
+			sign.position = Vector3(o.p.x, o.top + 0.5, o.p.y)
+			sign.font_size = 36
+			sign.pixel_size = 0.008
+			sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			add_child(sign)
 	for side in [-1, 1]:
 		for n in range(-20, 21, 2):
 			box(Vector3(n, 0.6, side * 20), Vector3(0.12, 1.2, 0.12), Color("cfdfb1"))

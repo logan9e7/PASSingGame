@@ -4,6 +4,9 @@ var role := "host"
 var player_name := "Host"
 var report_path := "/tmp/passing-net.json"
 var port := 24681
+var observed_jump := false
+var jumped := false
+var ack_clock := 0.0
 var elapsed := 0.0
 var passed := false
 var acted := false
@@ -28,6 +31,7 @@ func begin() -> void:
 		# Fixed code is a test fixture, not a production bypass.
 		session.room_code = "TEST42"
 	else:
+		session.desired_avatar = {"skin": 4, "style": 2, "hair": 3, "shorts": 1, "accessory": 2}
 		session.join_room(player_name, 1, "127.0.0.1", "TEST42", port)
 
 func _process(delta: float) -> bool:
@@ -45,6 +49,12 @@ func _process(delta: float) -> bool:
 	var ids: Dictionary = {}
 	for id in state.players:
 		ids[String(state.players[id].name)] = id
+	if ids.has("Cee"):
+		if state.players[ids.Cee].avatar.skin != 4 or state.players[ids.Cee].avatar.accessory != 2:
+			finish(false, "Avatar handshake did not replicate")
+			return false
+		if state.players[ids.Cee].y > 0.1:
+			observed_jump = true
 	if role == "host":
 		if state.players.size() == 4 and phase_stage == 0:
 			session.act("start")
@@ -72,7 +82,7 @@ func _process(delta: float) -> bool:
 				passed = true
 			wait_after_success += delta
 			if wait_after_success > 1.5:
-				finish(passed, "Host validated handshake, PASS, ACK, movement catch, scoring and round 2")
+				finish(passed, "Host validated avatar, jump, PASS, ACK, catch, scoring and round 2")
 	else:
 		if player_name == "Bee" and state.phase == "playing" and state.target == session.my_id and not acted:
 			if ids.has("Cee"):
@@ -81,9 +91,17 @@ func _process(delta: float) -> bool:
 		if player_name == "Cee" and state.pending == session.my_id and not acknowledged:
 			session.act("ack")
 			acknowledged = true
+		if player_name == "Cee" and acknowledged and not jumped:
+			ack_clock += delta
+			if ack_clock > 0.25:
+				session.act("high_jump")
+				jumped = true
 		if state.round == 2 and state.chaser == ids.get("Cee", 0):
+			if not observed_jump:
+				finish(false, "Client missed replicated jump")
+				return false
 			passed = true
-			write_result(true, "Client observed authoritative next-chaser state; identity " + player_name)
+			write_result(true, "Client observed avatar, jump and authoritative next chaser; identity " + player_name)
 	return false
 
 func write_result(success: bool, message: String) -> void:

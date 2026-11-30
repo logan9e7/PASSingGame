@@ -77,10 +77,20 @@ func _process(delta: float) -> void:
 		if hud.touch.direction.length_squared() > 0.01:
 			direction = hud.touch.direction
 	Session.input_direction = direction.rotated(-yaw)
+	Session.input_duck = Session.active and not menu_open and (Input.is_action_pressed("duck") or hud.duck_held)
+
+func _input(event: InputEvent) -> void:
+	if Session.active and not menu_open and event is InputEventKey and not event.echo:
+		if event.is_action_pressed("jump"):
+			Session.act("high_jump" if event.shift_pressed else "jump")
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("slide"):
+			Session.act("slide")
+			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("menu"):
-		if hud.modal.visible:
+		if hud.modal.visible or hud.avatar_editor.visible:
 			hud.close_modal()
 		else:
 			hud.show_menu(not hud.menu.visible)
@@ -101,6 +111,7 @@ func _look(relative: Vector2) -> void:
 func _menu_changed(open: bool) -> void:
 	menu_open = open
 	Session.input_direction = Vector2.ZERO
+	Session.input_duck = false
 	if open:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -171,7 +182,7 @@ func _beep(frequency: float) -> void:
 
 func _install_inputs() -> void:
 	var bindings := {"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN], "menu": [KEY_ESCAPE], "capture_mouse": [KEY_TAB]}
+		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN], "menu": [KEY_ESCAPE], "capture_mouse": [KEY_TAB], "jump": [KEY_SPACE], "slide": [KEY_CTRL], "duck": [KEY_C]}
 	for action in bindings:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)

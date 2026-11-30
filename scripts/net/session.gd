@@ -5,7 +5,7 @@ signal notice(message: String)
 signal session_closed
 
 const Rules = preload("res://scripts/core/round_rules.gd")
-const PROTOCOL := 1
+const PROTOCOL := 2
 const DEFAULT_PORT := 24567
 var rules: RoundRules
 var state: Dictionary = {}
@@ -17,10 +17,13 @@ var desired_name := "Player"
 var desired_color := 0
 var authority := false
 var input_direction := Vector2.ZERO
+var input_duck := false
+var desired_avatar: Dictionary = {}
 var sequence := 0
 var _last_input: Dictionary = {}
 var _last_sequence: Dictionary = {}
 var _action_times: Dictionary = {}
+var _avatar_times: Dictionary = {}
 var _send_clock := 0.0
 var _bot_ack_clock := 0.0
 var _pending_bot := 0
@@ -43,7 +46,7 @@ func start_practice(display_name: String, color: int) -> void:
 	my_id = 1
 	room_code = "PRACTICE"
 	rules = Rules.new()
-	rules.add_player(1, display_name, color)
+	rules.add_player(1, display_name, color, desired_avatar)
 	for i in range(3):
 		var bot_name: String = ["Milo", "Nia", "Arlo"][i]
 		if bot_name.to_lower() == display_name.strip_edges().to_lower():
@@ -65,7 +68,7 @@ func host_room(display_name: String, color: int, port: int = DEFAULT_PORT) -> Er
 		return error
 	multiplayer.multiplayer_peer = peer
 	rules = Rules.new()
-	rules.add_player(1, display_name, color)
+	rules.add_player(1, display_name, color, desired_avatar)
 	room_code = _new_code()
 	my_id = 1
 	authority = true
@@ -97,9 +100,11 @@ func leave(announce: bool = true) -> void:
 	authority = false
 	state = {}
 	input_direction = Vector2.ZERO
+	input_duck = false
 	_last_input.clear()
 	_last_sequence.clear()
 	_action_times.clear()
+	_avatar_times.clear()
 	_pending_bot = 0
 	_bot_ack_clock = 0.0
 	_send_clock = 0.0
@@ -126,7 +131,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_send_clock += delta
 	if authority:
-		rules.set_input(my_id, input_direction)
+		rules.set_input(my_id, input_direction, input_duck)
 		if practice:
 			_update_bots(delta)
 		else:
@@ -141,7 +146,7 @@ func _physics_process(delta: float) -> void:
 			_publish()
 		else:
 			sequence += 1
-			_receive_input.rpc_id(1, input_direction, sequence)
+			_receive_input.rpc_id(1, input_direction, sequence, input_duck)
 
 func _update_bots(delta: float) -> void:
 	if rules.phase != "playing":
@@ -166,7 +171,14 @@ func _update_bots(delta: float) -> void:
 			direction.x = -signf(p.position.x)
 		if absf(p.position.y) > 14.0:
 			direction.y = -signf(p.position.y)
-		rules.set_input(id, direction * 0.82)
+		var ahead: Vector2 = p.position + direction.normalized() * 0.8
+		var duck := rules._blocked(ahead, p.y, Rules.STAND_HEIGHT) and not rules._blocked(ahead, p.y, Rules.DUCK_HEIGHT)
+		rules.set_input(id, direction * 0.82, duck)
+		if rules._blocked(ahead, p.y, Rules.DUCK_HEIGHT):
+			if not rules._blocked(ahead, p.y, Rules.SLIDE_HEIGHT):
+				rules.action(id, "slide")
+			else:
+				rules.action(id, "high_jump")
 	if rules.chaser != my_id and rules.target == 0:
 		var eligible := rules.runners()
 		if not eligible.is_empty():
@@ -216,7 +228,7 @@ func _apply_action(id: int, kind: String, recipient: int) -> void:
 
 func _connected() -> void:
 	my_id = multiplayer.get_unique_id()
-	_register.rpc_id(1, desired_name, desired_color, room_code, PROTOCOL)
+	_register.rpc_id(1, desired_name, desired_color, room_code, PROTOCOL, desired_avatar)
 
 func _failed() -> void:
 	leave()
@@ -235,10 +247,11 @@ func _peer_disconnected(id: int) -> void:
 		_last_input.erase(id)
 		_last_sequence.erase(id)
 		_action_times.erase(id)
+		_avatar_times.erase(id)
 		_publish()
 
 @rpc("any_peer", "call_remote", "reliable", 0)
-func _register(display_name: String, color: int, code: String, protocol: int) -> void:
+func _register(display_name: String, color: int, code: String, protocol: int, avatar: Dictionary = {}) -> void:
 	if not authority or practice:
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -247,7 +260,7 @@ func _register(display_name: String, color: int, code: String, protocol: int) ->
 	if protocol != PROTOCOL or code != room_code:
 		_rejected.rpc_id(id, "Room code or game version does not match.")
 		return
-	var error := rules.add_player(id, display_name, color)
+	var error := rules.add_player(id, display_name, color, avatar)
 	if not error.is_empty():
 		_rejected.rpc_id(id, error)
 		return
@@ -271,7 +284,7 @@ func _show_notice(message: String) -> void:
 	notice.emit(message)
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
-func _receive_input(direction: Vector2, input_sequence: int) -> void:
+func _receive_input(direction: Vector2, input_sequence: int, duck: bool = false) -> void:
 	if not authority or practice or not direction.is_finite():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -282,7 +295,7 @@ func _receive_input(direction: Vector2, input_sequence: int) -> void:
 		return
 	_last_sequence[id] = input_sequence
 	_last_input[id] = now
-	rules.set_input(id, direction)
+	rules.set_input(id, direction, duck)
 
 @rpc("any_peer", "call_remote", "reliable", 0)
 func _receive_action(kind: String, recipient: int) -> void:
@@ -322,3 +335,30 @@ func _new_code() -> String:
 	for i in range(6):
 		code += alphabet[randi() % alphabet.length()]
 	return code
+
+func customize_avatar(profile: Dictionary, color: int) -> void:
+	desired_avatar = Rules.Catalog.clean(profile)
+	desired_color = clampi(color, 0, 7)
+	if not active:
+		return
+	if authority:
+		rules.players[my_id].avatar = desired_avatar.duplicate()
+		rules.players[my_id].color = desired_color
+		_publish()
+	else:
+		_receive_avatar.rpc_id(1, desired_avatar, desired_color)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func _receive_avatar(profile: Dictionary, color: int) -> void:
+	if not authority or practice:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not rules.players.has(id):
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_avatar_times.get(id, -1000)) < 100:
+		return
+	_avatar_times[id] = now
+	rules.players[id].avatar = Rules.Catalog.clean(profile)
+	rules.players[id].color = clampi(color, 0, 7)
+	_publish()
