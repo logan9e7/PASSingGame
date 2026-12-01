@@ -1,6 +1,7 @@
 class_name PlaygroundAvatar
 extends CharacterBody3D
 
+const RUN_STRIDE_METERS := 3.1
 const Catalog = preload("res://scripts/core/avatar_catalog.gd")
 # Explicit resources are included by Godot exports, including dynamically selected models.
 const MODELS := [preload("res://assets/characters/arin.glb"), preload("res://assets/characters/tara.glb"), preload("res://assets/characters/kavi.glb"), preload("res://assets/characters/nila.glb"), preload("res://assets/characters/dev.glb"), preload("res://assets/characters/mira.glb"), preload("res://assets/characters/dhruv.glb"), preload("res://assets/characters/vamshi.glb"), preload("res://assets/characters/sai.glb"), preload("res://assets/characters/yash.glb")]
@@ -121,7 +122,8 @@ func _process(delta: float) -> void:
 					animation.play(available, 0.12)
 					_clip = next_clip
 					break
-		animation.speed_scale = clampf(_speed / 4.0, 0.65, 1.4) if next_clip == "Run" else 1.0
+		animation.speed_scale = running_playback_rate(_speed) if next_clip == "Run" else 1.0
+		model.rotation.x = lerpf(model.rotation.x, 0.1 if next_clip == "Run" else 0.0, minf(1, delta * 12))
 	_clock += delta
 	beacon.position.y = 2.88 + sin(_clock * 3) * 0.06
 	_last = global_position
@@ -151,3 +153,7 @@ func _material(color: Color) -> StandardMaterial3D:
 	mat.albedo_color = color
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return mat
+
+static func running_playback_rate(speed: float) -> float:
+	# The authored cycle is 0.8 seconds and covers a 3.1 m running stride.
+	return clampf(speed * 0.8 / RUN_STRIDE_METERS, 0.85, 2.4)

@@ -8,7 +8,7 @@ A third-person childhood chase game set in an Indian neighborhood courtyard. Ten
 
 Choose a character and name, select **start as chaser** or **start as runner**, then **Play practice**. Practice includes five roster bots. Call a runner using their name button. Only the active target can request a PASS; the named recipient acknowledges before the target changes. Catching the current target first wins. The caught player becomes the next chaser.
 
-- WASD / arrows: run relative to the camera.
+- WASD / arrows: run at 7 m/s relative to the camera.
 - Space: one jump. Every character has the same reach and collision dimensions.
 - Hold right mouse and drag / swipe the right side: look.
 - V or **Change view**: switch third/first person.

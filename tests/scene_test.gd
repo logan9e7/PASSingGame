@@ -23,7 +23,12 @@ func run() -> void:
 			avatar.animation.advance(0.13)
 			var thigh: int = skeletons[0].find_bone("ThighL")
 			expect(skeletons[0].get_bone_pose_rotation(thigh).angle_to(Quaternion.IDENTITY) > 0.01, "Character %d run clip actually moves bones" % i)
+			avatar.animation.seek(0.4, true)
+			for specification in [["Spine", 0.15], ["ForearmL", 0.8], ["ThighL", 0.8]]:
+				var bone_index: int = skeletons[0].find_bone(specification[0])
+				expect(skeletons[0].get_bone_pose_rotation(bone_index).angle_to(Quaternion.IDENTITY) > float(specification[1]), "Character %d running pose: %s" % [i, specification[0]])
 		avatar.queue_free()
+	expect(Avatar.running_playback_rate(7.0) > 1.75, "Cadence matches full running speed")
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	var session := root.get_node("Session")

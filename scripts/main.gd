@@ -22,6 +22,7 @@ var _last_phase := "lobby"
 var sound: AudioStreamPlayer
 
 func _ready() -> void:
+	print("PASSING_GAME_BUILD ", ProjectSettings.get_setting("application/config/version", "dev"))
 	_install_inputs()
 	add_child(Arena.new())
 	rig = Node3D.new()

@@ -94,12 +94,12 @@ def make_character(entry):
  ball('Face',(0,-.012,1.69),(.205,.18,.245),skin,'Head',16,12)
  ball('Chin',(0,-.05,1.53),(.125,.115,.085),skin)
  for x in [-.208,.208]:ball('Ear',(x,0,1.69),(.035,.03,.05),skin)
- ball('Nose',(0,-.184,1.665),(.035,.037,.042),skin)
+ ball('Nose',(0,-.184,1.665),(.028,.03,.037),skin)
  for x in [-.085,.085]:
-  ball('Eye white',(x,-.173,1.724),(.058,.024,.042),eye)
-  ball('Iris',(x,-.195,1.723),(.027,.012,.031),iris)
-  ball('Pupil',(x,-.205,1.723),(.014,.007,.023),black)
-  ball('Eye glint',(x-.008,-.211,1.736),(.007,.004,.009),eye,segments=8,rings=4)
+  ball('Eye white',(x,-.178,1.724),(.05,.013,.031),eye)
+  ball('Iris',(x,-.193,1.723),(.024,.008,.026),iris)
+  ball('Pupil',(x,-.2,1.723),(.012,.005,.018),black)
+  ball('Eye glint',(x-.008,-.205,1.736),(.007,.004,.009),eye,segments=8,rings=4)
   curve('Expressive brow',[(x-.05,-.18,1.79),(x,-.197,1.805),(x+.045,-.18,1.792)],.012,hair)
  curve('Smile',[(-.07,-.177,1.598),(-.035,-.191,1.578),(0,-.197,1.573),(.04,-.19,1.582),(.075,-.174,1.609)],.008,lip)
  curve('Teeth',[(-.045,-.19,1.593),(0,-.198,1.586),(.043,-.189,1.595)],.007,eye)
@@ -130,7 +130,9 @@ def make_character(entry):
   bar('Thigh',(x,0,.9),(x,0,.53),.105,.082,pants,f'Thigh{side}')
   ball('Knee',(x,0,.52),(.079,.075,.08),skin if bottom=='shorts' else pants,f'Shin{side}')
   bar('Shin',(x,0,.52),(x,0,.16),.074,.05,skin if bottom=='shorts' else pants,f'Shin{side}')
-  if bottom=='pants':bar('Trouser stripe',(x+sign*.072,0,.82),(x+sign*.055,0,.21),.009,.007,cream,f'Shin{side}')
+  if bottom=='pants':
+   bar('Thigh stripe',(x+sign*.095,0,.82),(x+sign*.08,0,.56),.009,.008,cream,f'Thigh{side}')
+   bar('Shin stripe',(x+sign*.073,0,.49),(x+sign*.055,0,.21),.008,.007,cream,f'Shin{side}')
   ball('Sneaker',(x,-.075,.105),(.092,.19,.085),shirt,f'Foot{side}')
   ball('Sneaker toe',(x,-.18,.09),(.087,.085,.062),cream,f'Foot{side}')
   ball('Sole',(x,-.08,.045),(.097,.196,.028),cream,f'Foot{side}')
@@ -157,12 +159,12 @@ def make_character(entry):
     bone.rotation_mode='XYZ';bone.rotation_euler=(0,0,0);bone.location=(0,0,0)
    if action_name=='Run':
     for side,phase in [('L',t),('R',t+math.pi)]:
-     rig.pose.bones['Thigh'+side].rotation_euler.x=math.cos(phase)*.67
-     rig.pose.bones['Shin'+side].rotation_euler.x=max(0,math.sin(phase))*.95+.1
-     rig.pose.bones['Arm'+side].rotation_euler.x=-math.cos(phase)*.65
-     rig.pose.bones['Forearm'+side].rotation_euler.x=-.65
-    rig.pose.bones['Spine'].rotation_euler.x=.08
-    rig.pose.bones['Hips'].location.y=abs(math.sin(t))*.035
+     rig.pose.bones['Thigh'+side].rotation_euler.x=math.cos(phase)*.95
+     rig.pose.bones['Shin'+side].rotation_euler.x=max(0,math.sin(phase))*1.2+.15
+     rig.pose.bones['Arm'+side].rotation_euler.x=-math.cos(phase)*.85
+     rig.pose.bones['Forearm'+side].rotation_euler.x=-1.0
+    rig.pose.bones['Spine'].rotation_euler.x=.19
+    rig.pose.bones['Hips'].location.y=abs(math.sin(t))*.055
    elif action_name=='Idle':
     rig.pose.bones['Spine'].rotation_euler.x=math.sin(t)*.015
     rig.pose.bones['ArmL'].rotation_euler.z=-.03;rig.pose.bones['ArmR'].rotation_euler.z=.03

@@ -22,7 +22,7 @@
     {
       "id": "tara",
       "name": "Tara",
-      "triangles": 8400,
+      "triangles": 8488,
       "skin": "795038",
       "shirt": "a68ad0",
       "trousers": "49505f",
@@ -46,7 +46,7 @@
     {
       "id": "nila",
       "name": "Nila",
-      "triangles": 8028,
+      "triangles": 8116,
       "skin": "ac764f",
       "shirt": "3e7c7f",
       "trousers": "39444c",
@@ -70,7 +70,7 @@
     {
       "id": "mira",
       "name": "Mira",
-      "triangles": 7116,
+      "triangles": 7204,
       "skin": "c68d61",
       "shirt": "edab83",
       "trousers": "355d50",
@@ -94,7 +94,7 @@
     {
       "id": "vamshi",
       "name": "Vamshi",
-      "triangles": 7208,
+      "triangles": 7296,
       "skin": "b27e56",
       "shirt": "9664b1",
       "trousers": "454559",
@@ -118,7 +118,7 @@
     {
       "id": "yash",
       "name": "Yash",
-      "triangles": 7244,
+      "triangles": 7332,
       "skin": "c18c60",
       "shirt": "b85e50",
       "trousers": "333d58",

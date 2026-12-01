@@ -183,7 +183,7 @@ func _build_menu() -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", 10)
 	left_scroll.add_child(left)
-	left.add_child(label("BACK IN OUR GULLY", 16, PURPLE))
+	left.add_child(label("SHANTI COURT · v0.4.0", 16, PURPLE))
 	left.add_child(label("PASSING\nGAME", 49, PURPLE))
 	left.add_child(label("Call. Chase. Pass. Survive.", 20))
 	left.add_child(label("YOUR PLAYGROUND NAME", 14))
@@ -326,7 +326,7 @@ func update_state(state: Dictionary, local_id: int) -> void:
 	var mine: Dictionary = state.players.get(local_id, {})
 	var playing: bool = state.phase == "playing"
 	room_label.text = "SHANTI COURT · ROUND %02d" % state.round
-	timer.text = "SURVIVAL " + time_string(float(mine.get("streak", 0)))
+	timer.text = "CHASE " + time_string(float(state.time)) if state.chaser == local_id else "SURVIVAL " + time_string(float(mine.get("streak", 0)))
 	role.text = "YOU ARE THE CHASER" if state.chaser == local_id else "YOU ARE THE TARGET" if state.target == local_id else "YOU ARE A RUNNER"
 	if mine.get("eliminated", false):
 		role.text = "OUT THIS ROUND"

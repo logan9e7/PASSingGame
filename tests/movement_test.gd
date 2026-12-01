@@ -17,6 +17,10 @@ func advance(r: RoundRules, seconds: float) -> void:
 	for i in range(int(ceil(seconds / 0.01))): r.simulate(0.01)
 func _initialize() -> void:
 	var r := fixture()
+	r.set_input(2, Vector2.RIGHT)
+	advance(r, 0.25)
+	expect(is_equal_approx(r.players[2].position.x, 1.75), "Running moves at 7 m/s")
+	r = fixture()
 	expect(not r.action(2, "slide").is_empty(), "Authority rejects removed slide action")
 	expect(not r.action(2, "duck").is_empty(), "Authority rejects removed duck action")
 	expect(not r.action(2, "high_jump").is_empty(), "Authority rejects removed high jump")
