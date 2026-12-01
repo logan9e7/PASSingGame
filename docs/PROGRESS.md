@@ -1,11 +1,11 @@
-# Milestone status — November 30, 2026
+# Shanti Court milestone — December 1, 2026
 
-Public 3D web practice preview: https://passing-game-3d.vangalayadhuvamshisu.chatgpt.site
+Public browser practice: https://passing-game-3d.vangalayadhuvamshisu.chatgpt.site
 
-Implemented: third-person park, original PASS/acknowledgement chase rules, private native ENet LAN rooms, practice bots, configurable avatars with local preferences and live preview, normal/high jumps, timed slides, ducking, platform landing and ceiling clearance. Added orange hurdles, purple walls, blue crawl gates, coral slide gates and stepping blocks. Every player has the same movement abilities.
+Implemented: approved one-arena direction; Indian neighborhood geometry with low jump obstacles; fixed ten-character selection including female Sai; original skinned/animated GLB roster; ordinary jumping only; third-person default and optional first-person camera; chaser/runner practice starts with five bots; original PASS/ACK/catch rules; session survival records; native 4–10-player ENet LAN rooms using protocol 3.
 
-Validation: Godot 4.7.2 import/parse and practice smoke checks; 85 chase-rule assertions plus 32 movement/cosmetic checks; four real ENet processes verifying avatar admission, jumping, PASS/ACK, catching, scoring and round two. Native UI testing observed the avatar editor, a changed hairstyle in practice, new obstacles and high-jump animation. The avatar preview camera was subsequently enlarged and lit for readability.
+Validation: 85 original rule checks, 37 movement/roster checks, 67 scene/rig/animation/camera checks, practice startup and a real four-process network chase. Scene tests verify all ten models load, all clips exist, run clips actually change bone poses, and camera switches hide/restore the local model. The character authoring pipeline was executed with Blender and a sample model was rendered for inspection.
 
-Browser export builds and packages successfully. Automated browser rendering remains unverified because the available cloud browser lacks WebGL 2. Physical phone touch behavior and performance still require testing.
+Web export is built and packaged with matching Godot 4.7.2 templates. Browser GPU rendering, real keyboard/touch play and mobile performance still require target-device testing. Headless success is not a visual or latency certification.
 
-Remaining: browser online multiplayer, voice, Android APK/AAB release, persistent account records, reconnect and finished production art. The browser build currently runs practice with bots. Native LAN requires matching protocol version 2 on all peers.
+Not a full commercial release: browser online rooms, voice, reconnect, persistent account records and Android package/signing remain. The first modeled characters are simpler than the approved illustrations and may need further art refinement. The older top-down Site is separate.

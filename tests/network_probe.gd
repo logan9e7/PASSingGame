@@ -31,7 +31,7 @@ func begin() -> void:
 		# Fixed code is a test fixture, not a production bypass.
 		session.room_code = "TEST42"
 	else:
-		session.desired_avatar = {"skin": 4, "style": 2, "hair": 3, "shorts": 1, "accessory": 2}
+		session.desired_avatar = {"character": 8}
 		session.join_room(player_name, 1, "127.0.0.1", "TEST42", port)
 
 func _process(delta: float) -> bool:
@@ -50,7 +50,7 @@ func _process(delta: float) -> bool:
 	for id in state.players:
 		ids[String(state.players[id].name)] = id
 	if ids.has("Cee"):
-		if state.players[ids.Cee].avatar.skin != 4 or state.players[ids.Cee].avatar.accessory != 2:
+		if state.players[ids.Cee].avatar.character != 8:
 			finish(false, "Avatar handshake did not replicate")
 			return false
 		if state.players[ids.Cee].y > 0.1:
@@ -94,7 +94,7 @@ func _process(delta: float) -> bool:
 		if player_name == "Cee" and acknowledged and not jumped:
 			ack_clock += delta
 			if ack_clock > 0.25:
-				session.act("high_jump")
+				session.act("jump")
 				jumped = true
 		if state.round == 2 and state.chaser == ids.get("Cee", 0):
 			if not observed_jump:

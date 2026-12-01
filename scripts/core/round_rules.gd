@@ -5,35 +5,28 @@ extends RefCounted
 const Catalog = preload("res://scripts/core/avatar_catalog.gd")
 const GRAVITY := 18.0
 const STAND_HEIGHT := 1.95
-const DUCK_HEIGHT := 1.0
-const SLIDE_HEIGHT := 0.65
 const LIMIT := 17.0
 const SPEED := 5.2
 const RADIUS := 0.36
 const CATCH_DISTANCE := 0.85
-const MAX_PLAYERS := 8
+const MAX_PLAYERS := 10
 # These footprints are also used by Arena to construct the matching 3D props.
 const BENCHES := [Vector2(-7, -3), Vector2(7, 3)]
-const TREES := [Vector2(-12, -11), Vector2(12, -11), Vector2(-12, 11), Vector2(12, 11)]
+const TREES := [Vector2(-12, -11)]
 
 
 # Shared physical boxes: horizontal center, half extents, bottom/top.
 const OBSTACLES := [
-	{"p": Vector2(-7, -3), "half": Vector2(1.35, 0.43), "bottom": 0, "top": 1.53, "kind": "bench"},
-	{"p": Vector2(7, 3), "half": Vector2(1.35, 0.43), "bottom": 0, "top": 1.53, "kind": "bench"},
-	{"p": Vector2(0, -10), "half": Vector2(2.1, 0.22), "bottom": 0, "top": 0.7, "kind": "hurdle"},
-	{"p": Vector2(0, 10), "half": Vector2(2.1, 0.22), "bottom": 0, "top": 0.7, "kind": "hurdle"},
-	{"p": Vector2(-5, -8), "half": Vector2(1.7, 0.4), "bottom": 0, "top": 1.8, "kind": "wall"},
-	{"p": Vector2(5, 8), "half": Vector2(1.7, 0.4), "bottom": 0, "top": 1.8, "kind": "wall"},
-	{"p": Vector2(8, -8), "half": Vector2(1.65, 0.9), "bottom": 1.1, "top": 1.5, "kind": "gate"},
-	{"p": Vector2(6.2, -8), "half": Vector2(0.15, 0.9), "bottom": 0, "top": 1.5, "kind": "post"},
-	{"p": Vector2(9.8, -8), "half": Vector2(0.15, 0.9), "bottom": 0, "top": 1.5, "kind": "post"},
-	{"p": Vector2(-8, 8), "half": Vector2(1.65, 0.9), "bottom": 0.8, "top": 1.2, "kind": "slide_gate"},
-	{"p": Vector2(-9.8, 8), "half": Vector2(0.15, 0.9), "bottom": 0, "top": 1.2, "kind": "post"},
-	{"p": Vector2(-6.2, 8), "half": Vector2(0.15, 0.9), "bottom": 0, "top": 1.2, "kind": "post"},
-	{"p": Vector2(-11, 1), "half": Vector2(0.9, 0.9), "bottom": 0, "top": 0.55, "kind": "step"},
-	{"p": Vector2(-11, 3.5), "half": Vector2(0.9, 0.9), "bottom": 0, "top": 1.1, "kind": "step"},
-	{"p": Vector2(-11, 6), "half": Vector2(0.9, 0.9), "bottom": 0, "top": 1.65, "kind": "step"}
+	{"p": Vector2(-7, -3), "half": Vector2(1.35, 0.43), "bottom": 0, "top": 0.9, "kind": "bench"},
+	{"p": Vector2(7, 3), "half": Vector2(1.35, 0.43), "bottom": 0, "top": 0.9, "kind": "bench"},
+	{"p": Vector2(0, -10), "half": Vector2(2.1, 0.22), "bottom": 0, "top": 0.65, "kind": "wall"},
+	{"p": Vector2(0, 10), "half": Vector2(2.1, 0.22), "bottom": 0, "top": 0.65, "kind": "wall"},
+	{"p": Vector2(-5, -8), "half": Vector2(1.7, 0.3), "bottom": 0, "top": 0.7, "kind": "wall"},
+	{"p": Vector2(5, 8), "half": Vector2(1.7, 0.3), "bottom": 0, "top": 0.7, "kind": "wall"},
+	{"p": Vector2(8, -8), "half": Vector2(1.6, 0.85), "bottom": 0, "top": 0.65, "kind": "planter"},
+	{"p": Vector2(-8, 8), "half": Vector2(1.6, 0.85), "bottom": 0, "top": 0.65, "kind": "planter"},
+	{"p": Vector2(-11, 1), "half": Vector2(0.9, 0.9), "bottom": 0, "top": 0.35, "kind": "step"},
+	{"p": Vector2(-11, 3.5), "half": Vector2(0.9, 0.9), "bottom": 0, "top": 0.65, "kind": "step"}
 ]
 
 var players: Dictionary = {}
@@ -53,7 +46,7 @@ func add_player(id: int, display_name: String, color_index: int = 0, avatar: Dic
 	if phase == "playing":
 		return "A chase is running. Join when this round ends."
 	if players.size() >= MAX_PLAYERS:
-		return "This playground is full (8 players)."
+		return "This playground is full (10 players)."
 	var clean := display_name.strip_edges().replace("\n", " ").replace("\r", " ").left(16)
 	if clean.is_empty():
 		return "Enter a name."
@@ -61,7 +54,7 @@ func add_player(id: int, display_name: String, color_index: int = 0, avatar: Dic
 		if String(p.name).nocasecmp_to(clean) == 0:
 			return "That name is already in the room."
 	players[id] = {"id": id, "name": clean, "color": posmod(color_index, 8), "position": Vector2(cos(players.size() * 1.3), sin(players.size() * 1.3)) * 7.0,
-		"y": 0.0, "vy": 0.0, "pose": "stand", "duck": false, "slide_left": 0.0, "slide_cooldown": 0.0, "slide_direction": Vector2.ZERO, "avatar": Catalog.clean(avatar),
+		"y": 0.0, "vy": 0.0, "avatar": Catalog.clean(avatar),
 		"direction": Vector2.ZERO, "eliminated": false, "total": 0.0, "streak": 0.0, "best": 0.0}
 	_log(clean + " joined the playground")
 	return ""
@@ -84,11 +77,10 @@ func remove_player(id: int) -> void:
 			_abort("No runners remain. Round stopped.")
 	_log(departing + " left")
 
-func set_input(id: int, direction: Vector2, duck: bool = false) -> void:
+func set_input(id: int, direction: Vector2) -> void:
 	if not players.has(id) or not direction.is_finite():
 		return
 	players[id].direction = direction.limit_length(1.0)
-	players[id].duck = duck
 
 func action(id: int, kind: String, recipient: int = 0) -> String:
 	if not players.has(id):
@@ -106,8 +98,8 @@ func action(id: int, kind: String, recipient: int = 0) -> String:
 		return ""
 	if phase != "playing" or players[id].eliminated:
 		return "You cannot do that right now."
-	if kind in ["jump", "high_jump", "slide"]:
-		return _movement_action(players[id], kind)
+	if kind == "jump":
+		return _jump(players[id])
 	if kind == "call":
 		if id != chaser or target != 0:
 			return "Only the chaser can call an initial target."
@@ -153,14 +145,7 @@ func _tick(dt: float) -> void:
 			p.best = maxf(p.best, p.streak)
 		_update_body(p, dt)
 		var pos: Vector2 = p.position
-		var move: Vector2 = p.direction
-		var speed := SPEED
-		if p.pose == "slide":
-			move = p.slide_direction if p.slide_left > 0.0 else p.direction
-			speed *= 1.15 if p.slide_left > 0.0 else 0.4
-		elif p.pose == "duck":
-			speed *= 0.55
-		var movement: Vector2 = move * speed * dt
+		var movement: Vector2 = p.direction * SPEED * dt
 		var proposed := Vector2(pos.x + movement.x, pos.y)
 		if not _blocked(proposed, p.y, body_height(p)):
 			pos.x = proposed.x
@@ -171,6 +156,7 @@ func _tick(dt: float) -> void:
 		if absf(pos.x) > LIMIT or absf(pos.y) > LIMIT:
 			p.eliminated = true
 			p.direction = Vector2.ZERO
+			p.streak = 0.0
 			_log(_name(id) + " crossed the boundary")
 			if id == chaser:
 				_abort("Chaser out. Round stopped without a winner.")
@@ -185,26 +171,13 @@ func _tick(dt: float) -> void:
 	if phase == "playing" and runners().is_empty():
 		_abort("No runners remain. Round stopped without a winner.")
 
-func body_height(p: Dictionary) -> float:
-	return SLIDE_HEIGHT if p.pose == "slide" else DUCK_HEIGHT if p.pose == "duck" else STAND_HEIGHT
+func body_height(_p: Dictionary) -> float:
+	return STAND_HEIGHT
 
-func _movement_action(p: Dictionary, kind: String) -> String:
-	if absf(p.vy) > 0.01 or p.slide_left > 0.0:
-		return "Land or finish your slide first."
-	if p.y > 0.02 and not _supported(p.position, p.y):
-		return "Land first."
-	if kind == "slide":
-		if p.direction.length_squared() < 0.04 or p.slide_cooldown > 0.0:
-			return "Move to slide. Let your slide recover before using it again."
-		p.slide_left = 0.7
-		p.slide_cooldown = 1.15
-		p.slide_direction = p.direction.normalized()
-		p.pose = "slide"
-	else:
-		if _blocked(p.position, p.y, STAND_HEIGHT):
-			return "Move out from under the obstacle before jumping."
-		p.pose = "stand"
-		p.vy = 10.2 if kind == "high_jump" else 7.0
+func _jump(p: Dictionary) -> String:
+	if absf(p.vy) > 0.01 or (p.y > 0.02 and not _supported(p.position, p.y)):
+		return "Land before jumping again."
+	p.vy = 7.0
 	return ""
 
 func _supported(pos: Vector2, y: float) -> bool:
@@ -218,13 +191,6 @@ func _inside(pos: Vector2, o: Dictionary, margin: float = RADIUS) -> bool:
 	return absf(local.x) < o.half.x + margin and absf(local.y) < o.half.y + margin
 
 func _update_body(p: Dictionary, dt: float) -> void:
-	p.slide_left = maxf(0, p.slide_left - dt)
-	p.slide_cooldown = maxf(0, p.slide_cooldown - dt)
-	if p.slide_left > 0.0:
-		p.pose = "slide"
-	else:
-		var wants_low: bool = p.duck or _blocked(p.position, p.y, STAND_HEIGHT)
-		p.pose = "slide" if _blocked(p.position, p.y, DUCK_HEIGHT) and wants_low else "duck" if wants_low else "stand"
 	var old_y: float = p.y
 	p.vy -= GRAVITY * dt
 	var next_y: float = old_y + p.vy * dt
@@ -247,7 +213,7 @@ func _blocked(pos: Vector2, feet: float = 0.0, height: float = STAND_HEIGHT) -> 
 		if _inside(pos, o) and feet < o.top - 0.02 and feet + height > o.bottom + 0.02:
 			return true
 	for center in TREES:
-		if pos.distance_to(center) < 0.45 + RADIUS and feet < 7.0:
+		if pos.distance_to(center) < 0.65 + RADIUS and feet < 7.0:
 			return true
 	return false
 
@@ -298,10 +264,6 @@ func _start_round() -> void:
 		p.eliminated = false
 		p.y = 0.0
 		p.vy = 0.0
-		p.pose = "stand"
-		p.duck = false
-		p.slide_left = 0.0
-		p.slide_cooldown = 0.0
 	players[chaser].streak = 0.0
 	_log("Round %d · %s is the chaser" % [round_number, _name(chaser)])
 

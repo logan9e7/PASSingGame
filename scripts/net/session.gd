@@ -5,11 +5,12 @@ signal notice(message: String)
 signal session_closed
 
 const Rules = preload("res://scripts/core/round_rules.gd")
-const PROTOCOL := 2
+const PROTOCOL := 3
 const DEFAULT_PORT := 24567
 var rules: RoundRules
 var state: Dictionary = {}
 var active := false
+var practice_as_runner := false
 var practice := false
 var my_id := 1
 var room_code := ""
@@ -17,7 +18,6 @@ var desired_name := "Player"
 var desired_color := 0
 var authority := false
 var input_direction := Vector2.ZERO
-var input_duck := false
 var desired_avatar: Dictionary = {}
 var sequence := 0
 var _last_input: Dictionary = {}
@@ -47,11 +47,19 @@ func start_practice(display_name: String, color: int) -> void:
 	room_code = "PRACTICE"
 	rules = Rules.new()
 	rules.add_player(1, display_name, color, desired_avatar)
-	for i in range(3):
-		var bot_name: String = ["Milo", "Nia", "Arlo"][i]
-		if bot_name.to_lower() == display_name.strip_edges().to_lower():
-			bot_name += " Bot"
-		rules.add_player(i + 2, bot_name, i + 1)
+	var character := int(Rules.Catalog.clean(desired_avatar).character)
+	var count := 0
+	for offset in range(1, 10):
+		var pick := (character + offset) % 10
+		var bot_name: String = Rules.Catalog.NAMES[pick]
+		if bot_name.nocasecmp_to(display_name.strip_edges()) == 0:
+			continue
+		count += 1
+		rules.add_player(count + 1, bot_name, pick % 8, {"character": pick})
+		if count == 5:
+			break
+	if practice_as_runner:
+		rules.next_chaser = 2
 	rules.action(1, "start")
 	_publish()
 	notice.emit("Practice · keyboard or joystick to move. Call a runner to begin.")
@@ -62,7 +70,7 @@ func host_room(display_name: String, color: int, port: int = DEFAULT_PORT) -> Er
 		return ERR_UNAVAILABLE
 	leave(false)
 	var peer = ClassDB.instantiate("ENetMultiplayerPeer")
-	var error: Error = peer.create_server(port, 7)
+	var error: Error = peer.create_server(port, 9)
 	if error != OK:
 		notice.emit("Cannot host on UDP port %d (%s)." % [port, error_string(error)])
 		return error
@@ -100,7 +108,6 @@ func leave(announce: bool = true) -> void:
 	authority = false
 	state = {}
 	input_direction = Vector2.ZERO
-	input_duck = false
 	_last_input.clear()
 	_last_sequence.clear()
 	_action_times.clear()
@@ -131,7 +138,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_send_clock += delta
 	if authority:
-		rules.set_input(my_id, input_direction, input_duck)
+		rules.set_input(my_id, input_direction)
 		if practice:
 			_update_bots(delta)
 		else:
@@ -146,7 +153,7 @@ func _physics_process(delta: float) -> void:
 			_publish()
 		else:
 			sequence += 1
-			_receive_input.rpc_id(1, input_direction, sequence, input_duck)
+			_receive_input.rpc_id(1, input_direction, sequence)
 
 func _update_bots(delta: float) -> void:
 	if rules.phase != "playing":
@@ -172,13 +179,12 @@ func _update_bots(delta: float) -> void:
 		if absf(p.position.y) > 14.0:
 			direction.y = -signf(p.position.y)
 		var ahead: Vector2 = p.position + direction.normalized() * 0.8
-		var duck := rules._blocked(ahead, p.y, Rules.STAND_HEIGHT) and not rules._blocked(ahead, p.y, Rules.DUCK_HEIGHT)
-		rules.set_input(id, direction * 0.82, duck)
-		if rules._blocked(ahead, p.y, Rules.DUCK_HEIGHT):
-			if not rules._blocked(ahead, p.y, Rules.SLIDE_HEIGHT):
-				rules.action(id, "slide")
-			else:
-				rules.action(id, "high_jump")
+		if rules._blocked(ahead, p.y):
+			rules.action(id, "jump")
+			# Keep bots moving around corners instead of pushing into obstacles.
+			if rules._blocked(ahead, 1.1):
+				direction = direction.rotated(PI * 0.5)
+		rules.set_input(id, direction * 0.82)
 	if rules.chaser != my_id and rules.target == 0:
 		var eligible := rules.runners()
 		if not eligible.is_empty():
@@ -284,7 +290,7 @@ func _show_notice(message: String) -> void:
 	notice.emit(message)
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
-func _receive_input(direction: Vector2, input_sequence: int, duck: bool = false) -> void:
+func _receive_input(direction: Vector2, input_sequence: int) -> void:
 	if not authority or practice or not direction.is_finite():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -295,7 +301,7 @@ func _receive_input(direction: Vector2, input_sequence: int, duck: bool = false)
 		return
 	_last_sequence[id] = input_sequence
 	_last_input[id] = now
-	rules.set_input(id, direction, duck)
+	rules.set_input(id, direction)
 
 @rpc("any_peer", "call_remote", "reliable", 0)
 func _receive_action(kind: String, recipient: int) -> void:

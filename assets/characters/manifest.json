@@ -1,0 +1,131 @@
+{
+  "source": "Original Blender geometry authored for Passing Game; concept-roster visual reference from the owner-approved generated boards. No third-party meshes or textures.",
+  "generator": "tools/art/build_characters.py",
+  "animations": [
+    "Idle",
+    "Run",
+    "Jump"
+  ],
+  "characters": [
+    {
+      "id": "arin",
+      "name": "Arin",
+      "triangles": 7460,
+      "skin": "b97b50",
+      "shirt": "b8cf3e",
+      "trousers": "343943",
+      "hair": "curls",
+      "outfit": "tee",
+      "bottom": "shorts",
+      "gender": "male"
+    },
+    {
+      "id": "tara",
+      "name": "Tara",
+      "triangles": 8400,
+      "skin": "795038",
+      "shirt": "a68ad0",
+      "trousers": "49505f",
+      "hair": "bun",
+      "outfit": "jacket",
+      "bottom": "pants",
+      "gender": "female"
+    },
+    {
+      "id": "kavi",
+      "name": "Kavi",
+      "triangles": 7156,
+      "skin": "c39168",
+      "shirt": "e98b66",
+      "trousers": "343c59",
+      "hair": "waves_band",
+      "outfit": "sleeveless",
+      "bottom": "shorts",
+      "gender": "male"
+    },
+    {
+      "id": "nila",
+      "name": "Nila",
+      "triangles": 8028,
+      "skin": "ac764f",
+      "shirt": "3e7c7f",
+      "trousers": "39444c",
+      "hair": "bob",
+      "outfit": "tee",
+      "bottom": "pants",
+      "gender": "female"
+    },
+    {
+      "id": "dev",
+      "name": "Dev",
+      "triangles": 7072,
+      "skin": "8d5b3f",
+      "shirt": "699ccf",
+      "trousers": "57405e",
+      "hair": "side",
+      "outfit": "jacket",
+      "bottom": "shorts",
+      "gender": "male"
+    },
+    {
+      "id": "mira",
+      "name": "Mira",
+      "triangles": 7116,
+      "skin": "c68d61",
+      "shirt": "edab83",
+      "trousers": "355d50",
+      "hair": "pony",
+      "outfit": "tee",
+      "bottom": "pants",
+      "gender": "female"
+    },
+    {
+      "id": "dhruv",
+      "name": "Dhruv",
+      "triangles": 7028,
+      "skin": "ad7851",
+      "shirt": "4d52a5",
+      "trousers": "3e414b",
+      "hair": "side",
+      "outfit": "tee",
+      "bottom": "shorts",
+      "gender": "male"
+    },
+    {
+      "id": "vamshi",
+      "name": "Vamshi",
+      "triangles": 7208,
+      "skin": "b27e56",
+      "shirt": "9664b1",
+      "trousers": "454559",
+      "hair": "quiff",
+      "outfit": "jacket",
+      "bottom": "pants",
+      "gender": "male"
+    },
+    {
+      "id": "sai",
+      "name": "Sai",
+      "triangles": 8468,
+      "skin": "855739",
+      "shirt": "9acbad",
+      "trousers": "303e5d",
+      "hair": "curly_pony",
+      "outfit": "tee",
+      "bottom": "shorts",
+      "gender": "female"
+    },
+    {
+      "id": "yash",
+      "name": "Yash",
+      "triangles": 7244,
+      "skin": "c18c60",
+      "shirt": "b85e50",
+      "trousers": "333d58",
+      "hair": "waves_band",
+      "outfit": "sleeveless",
+      "bottom": "pants",
+      "gender": "male"
+    }
+  ]
+}
