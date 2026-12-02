@@ -101,6 +101,8 @@ func serve_room(code: String, port: int = 24568) -> Error:
 	if error != OK:
 		return error
 	multiplayer.multiplayer_peer = peer
+	# All game RPCs go through authority; no client-to-client relay is needed.
+	multiplayer.server_relay = false
 	rules = Rules.new()
 	room_code = clean_code
 	dedicated = true
@@ -162,6 +164,7 @@ func leave(announce: bool = true) -> void:
 	if multiplayer.has_multiplayer_peer():
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	multiplayer.server_relay = true
 	if announce:
 		session_closed.emit()
 
@@ -319,7 +322,8 @@ func _peer_disconnected(id: int) -> void:
 		_last_sequence.erase(id)
 		_action_times.erase(id)
 		_avatar_times.erase(id)
-		_publish()
+		# Publish after the multiplayer poll finishes removing closing peers.
+		_publish.call_deferred()
 
 @rpc("any_peer", "call_remote", "reliable", 0)
 func _register(display_name: String, color: int, code: String, protocol: int, avatar: Dictionary = {}) -> void:

@@ -4,6 +4,8 @@ var role := "server"
 var player_name := "Host"
 var report_path := "/tmp/passing-ws.json"
 var port := 24682
+var endpoint := ""
+var test_code := "TEST42"
 var elapsed := 0.0
 var stage := 0
 var acted := false
@@ -22,6 +24,8 @@ func _initialize() -> void:
 		if arg.begins_with("--name="): player_name = arg.get_slice("=", 1)
 		if arg.begins_with("--report="): report_path = arg.get_slice("=", 1)
 		if arg.begins_with("--port="): port = int(arg.get_slice("=", 1))
+		if arg.begins_with("--endpoint="): endpoint = arg.trim_prefix("--endpoint=")
+		if arg.begins_with("--code="): test_code = arg.trim_prefix("--code=")
 	call_deferred("begin")
 func begin() -> void:
 	session = root.get_node("Session")
@@ -36,7 +40,7 @@ func begin() -> void:
 			session.notice.connect(func(message):
 				if "does not match" in message:
 					finish(session.state.is_empty() and not session.active, "Wrong code rejected without receiving room state"))
-		session.join_room(player_name, 1, "ws://127.0.0.1:%d" % port, "WRONG1" if role == "intruder" else "TEST42")
+		session.join_room(player_name, 1, endpoint if not endpoint.is_empty() else "ws://127.0.0.1:%d" % port, "WRONG1" if role == "intruder" else test_code)
 func _process(delta: float) -> bool:
 	elapsed += delta
 	action_wait -= delta
