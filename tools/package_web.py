@@ -23,7 +23,7 @@ for old in target.glob('game-*.pck'):
     if old.name != pack_name: old.unlink()
 (target / 'index.pck').unlink(missing_ok=True)
 (target / pack_name).write_bytes(pack)
-(target / 'build.json').write_text(json.dumps({'version': '0.4.0', 'pack': pack_name, 'sha256': hashlib.sha256(pack).hexdigest()}, indent=2))
+(target / 'build.json').write_text(json.dumps({'version': '0.5.0', 'pack': pack_name, 'sha256': hashlib.sha256(pack).hexdigest()}, indent=2))
 wasm = (source / 'index.wasm').read_bytes()
 (target / 'index.wasm.gz').write_bytes(gzip.compress(wasm, compresslevel=9, mtime=0))
 # Explicit decompression keeps this build portable without custom CDN headers.
@@ -56,7 +56,7 @@ config['mainPack'] = pack_name
 config['fileSizes'].pop('index.pck', None)
 config['fileSizes'][pack_name] = len(pack)
 s = s[:match.start(1)] + json.dumps(config, separators=(',', ':')) + s[match.end(1):]
-s = s.replace('</head>', '<meta name="passing-game-build" content="0.4.0-' + pack_hash + '"></head>')
+s = s.replace('</head>', '<meta name="passing-game-build" content="0.5.0-' + pack_hash + '"></head>')
 p.write_text(s)
 assert gzip.decompress((target / 'index.wasm.gz').read_bytes()) == wasm
 print(f'Packaged browser preview: {len(wasm):,} bytes → {(target / "index.wasm.gz").stat().st_size:,} download bytes')

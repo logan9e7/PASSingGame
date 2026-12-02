@@ -13,7 +13,23 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+func set_enabled(value: bool) -> void:
+	enabled = value
+	reset()
+
+# Track releases even if a finger ends over a GUI button.
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and not event.pressed:
+		if event.index == stick_id:
+			stick_id = -1
+			direction = Vector2.ZERO
+			knob = Vector2.ZERO
+		if event.index == look_id:
+			look_id = -1
+		queue_redraw()
+
+# GUI action pills consume touches before the camera gets the remaining swipes.
+func _unhandled_input(event: InputEvent) -> void:
 	if not enabled:
 		return
 	var viewport_size := get_viewport_rect().size
@@ -24,7 +40,7 @@ func _input(event: InputEvent) -> void:
 				stick_id = event.index
 				_update_stick(event.position)
 				get_viewport().set_input_as_handled()
-			elif event.position.x > viewport_size.x * 0.5 and event.position.y < viewport_size.y - 150 and look_id == -1:
+			elif event.position.x > viewport_size.x * 0.5 and event.position.y > 140 and event.position.y < viewport_size.y - 150 and look_id == -1:
 				look_id = event.index
 		else:
 			if event.index == stick_id:

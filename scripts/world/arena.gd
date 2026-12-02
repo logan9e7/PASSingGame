@@ -3,6 +3,7 @@ extends Node3D
 
 const Rules = preload("res://scripts/core/round_rules.gd")
 var _materials: Dictionary = {}
+var _textures: Dictionary = {}
 
 func _ready() -> void:
 	var environment := WorldEnvironment.new()
@@ -10,17 +11,25 @@ func _ready() -> void:
 	settings.background_mode = Environment.BG_COLOR
 	settings.background_color = Color("a5d0db")
 	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	settings.ambient_light_color = Color("d6dfdd")
-	settings.ambient_light_energy = 0.48
+	settings.ambient_light_color = Color("f5e8d7")
+	settings.ambient_light_energy = 0.36
 	environment.environment = settings
 	add_child(environment)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -30, 0)
 	sun.light_color = Color("ffe8cd")
-	sun.light_energy = 0.9
+	sun.light_energy = 0.68
+	sun.light_angular_distance = 2.0
+	sun.shadow_blur = 1.5
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 65
 	add_child(sun)
+	# Shadowless fill approximates warm courtyard bounce on Compatibility/mobile.
+	var bounce := DirectionalLight3D.new()
+	bounce.rotation_degrees = Vector3(-24, 145, 0)
+	bounce.light_color = Color("ffd7ad")
+	bounce.light_energy = 0.10
+	add_child(bounce)
 	# Dust court, terracotta walking loop and generous clear central chase lanes.
 	box(Vector3(0, -0.25, 0), Vector3(110, 0.4, 110), Color("b79d79"))
 	box(Vector3(0, -0.025, 0), Vector3(40, 0.05, 40), Color("b98162"))
@@ -86,6 +95,11 @@ func material(color: Color) -> StandardMaterial3D:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
 		mat.roughness = 0.9
+		var surface := "foliage" if color.g > color.r * 1.1 and color.g > color.b * 1.12 else "paving" if color in [Color("b98162"), Color("b77e62"), Color("bd7c61")] else "dust" if color in [Color("b79d79"), Color("cfad86")] else ""
+		if not surface.is_empty():
+			mat.albedo_texture = surface_texture(surface)
+			mat.uv1_triplanar = true
+			mat.uv1_scale = Vector3.ONE * (1.4 if surface == "foliage" else 0.6)
 		_materials[key] = mat
 	return _materials[key]
 
@@ -197,3 +211,24 @@ func _batch_geometry() -> void:
 		var combined := MeshInstance3D.new()
 		combined.mesh = surface.commit()
 		add_child(combined)
+
+# Small original seeded textures are generated once and shared across props.
+# No external assets, asynchronous noise jobs, or per-frame texture uploads.
+func surface_texture(surface: String) -> ImageTexture:
+	if _textures.has(surface):
+		return _textures[surface]
+	var image := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 107 if surface == "grass" else 211 if surface == "paving" else 313
+	for y in range(128):
+		for x in range(128):
+			var value := rng.randf_range(0.83, 1.0)
+			if surface == "paving" and (y % 32 < 2 or (x + (16 if (y / 32) % 2 == 0 else 0)) % 32 < 2):
+				value = 0.68
+			elif surface == "foliage":
+				value = 0.78 + sin(float(x) * 0.31) * sin(float(y) * 0.31) * 0.12 + rng.randf() * 0.1
+			image.set_pixel(x, y, Color(value, value, value))
+	image.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(image)
+	_textures[surface] = texture
+	return texture
