@@ -58,7 +58,7 @@ async def main():
             if method == 'GET' and path in ['/', '/health']:
                 await respond(writer, '200 OK' if healthy else '503 Service Unavailable',
                               {'status': 'ready' if healthy else 'starting', 'game': 'Passing Game', 'protocol': 4})
-            elif method == 'GET' and path == '/room' and headers.get('upgrade', '').lower() == 'websocket' and healthy:
+            elif method == 'GET' and path == '/room' and headers.get('upgrade', '').lower() == 'websocket' and headers.get('sec-websocket-version') == '13' and headers.get('sec-websocket-key') and healthy:
                 upstream_reader, upstream = await asyncio.wait_for(asyncio.open_connection('127.0.0.1', GODOT_PORT), 3)
                 upstream.write(header)
                 await upstream.drain()

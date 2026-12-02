@@ -211,14 +211,14 @@ func _build_menu() -> void:
 	left.add_child(button("Play practice · you + 5 bots", _practice))
 	if not OS.has_feature("web"):
 		left.add_child(button("Create private LAN room", _host))
-	ip_input = field("Server URL (wss://…) or native LAN IP", "" if OS.has_feature("web") else "127.0.0.1")
+	ip_input = field("Server URL (wss://…) or native LAN IP", String(ProjectSettings.get_setting("network/online_endpoint", "")) if OS.has_feature("web") else "127.0.0.1")
 	ip_input.max_length = 256
 	left.add_child(ip_input)
-	code_input = field("6-character room code", "")
+	code_input = field("6-character room code", String(ProjectSettings.get_setting("network/online_room_code", "")) if OS.has_feature("web") else "")
 	code_input.max_length = 6
 	left.add_child(code_input)
 	left.add_child(button("Join private room", _join))
-	var note := label("Online rooms need a dedicated server URL.\nUse wss:// on secure browser pages.", 14)
+	var note := label("The free online room may take a minute to wake.\nRetry Join if the first connection fails.", 14)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(note)
 	error_label = label("", 15, Color("9e433d"))
