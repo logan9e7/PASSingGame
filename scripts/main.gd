@@ -22,6 +22,22 @@ var _last_phase := "lobby"
 var sound: AudioStreamPlayer
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--server"):
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		var port := int(OS.get_environment("PORT")) if OS.has_environment("PORT") else 24568
+		var code := OS.get_environment("ROOM_CODE")
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--port="): port = int(arg.get_slice("=", 1))
+			if arg.begins_with("--code="): code = arg.get_slice("=", 1)
+		var error := Session.serve_room(code, port)
+		if error != OK:
+			push_error("Dedicated room failed: " + error_string(error) + ". Set a six-character ROOM_CODE.")
+			get_tree().quit(1)
+		else:
+			print("DEDICATED_READY port=", port)
+		return
 	print("PASSING_GAME_BUILD ", ProjectSettings.get_setting("application/config/version", "dev"))
 	_install_inputs()
 	add_child(Arena.new())
@@ -168,7 +184,10 @@ func _closed() -> void:
 	avatars.clear()
 	first_person = false
 	hud.show_menu(true)
-	hud.role.text = "PASS. CHASE. SURVIVE."
+	hud._action_key = ""
+	hud.action_panel.hide()
+	hud.action_button.hide()
+	hud.role.text = "READY TO RUN"
 	hud.instruction.text = ""
 	hud.roster.text = ""
 	hud.chatter.text = ""
@@ -176,6 +195,7 @@ func _closed() -> void:
 	hud.start_button.hide()
 	hud.acknowledgement.hide()
 	for child in hud.action_box.get_children():
+		hud.action_box.remove_child(child)
 		child.queue_free()
 
 func _beep(frequency: float) -> void:

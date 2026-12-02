@@ -1,17 +1,33 @@
-# Shanti Court milestone — December 1, 2026
+# Milestone status — December 2, 2026
 
-Public browser practice: https://passing-game-3d.vangalayadhuvamshisu.chatgpt.site
+Version 0.5.0 refines the existing Shanti Court vertical slice. All ten rigged roster models, their Idle/Run/Jump clips, the two camera modes, single-jump physics and original chase/PASS/catch rules are preserved.
 
-Implemented: approved one-arena direction; Indian neighborhood geometry with low jump obstacles; fixed ten-character selection including female Sai; original skinned/animated GLB roster; ordinary jumping only; third-person default and optional first-person camera; chaser/runner practice starts with five bots; original PASS/ACK/catch rules; session survival records; native 4–10-player ENet LAN rooms using protocol 3.
+Implemented in this revision:
 
-Validation: 85 original rule checks, 37 movement/roster checks, 67 scene/rig/animation/camera checks, practice startup and a real four-process network chase. Scene tests verify all ten models load, all clips exist, run clips actually change bone poses, and camera switches hide/restore the local model. The character authoring pipeline was executed with Blender and a sample model was rendered for inspection.
+- Three top pills: compact role, centered live target, Change view. Timer, room code, roster and recent events live in Pause.
+- Billboarded red name / ACTIVE TARGET badge with downward pointer, visible through props. Badge layers clear together on elimination/end and hide for the local first-person camera.
+- Contextual Call/PASS/Acknowledge near the right thumb. Call/PASS open a two-column eligible-recipient chooser; ten-player layout stays above Jump. Repeated snapshots preserve an open chooser, while role/eligibility changes clear stale choices.
+- Touch camera swipes run after GUI handling. Joystick/look fingers release even over buttons; pause/help clear held movement.
+- Warm courtyard sun and shadowless bounce fill, softer shadow settings, original seeded dust/paving/foliage textures, shared materials and existing static batching.
+- Protocol 4 dedicated WebSocket authority, browser/native ws/wss URL joining, retained native ENet, admission-only snapshots and owner handoff. See [server instructions](ONLINE.md).
 
-Web export is built and packaged with matching Godot 4.7.2 templates. Browser GPU rendering, real keyboard/touch play and mobile performance still require target-device testing. Headless success is not a visual or latency certification.
+Validation with Godot 4.7.2:
 
-Not a full commercial release: browser online rooms, voice, reconnect, persistent account records and Android package/signing remain. The first modeled characters are simpler than the approved illustrations and may need further art refinement. The older top-down Site is separate.
+| Check | Result |
+| --- | --- |
+| Import / GDScript parsing | Passed |
+| Original round rules | 85 assertions passed |
+| Single-jump / obstacle movement | 38 assertions passed |
+| Ten character rigs, real bone animation and cameras | 98 assertions passed |
+| Contextual HUD, 10-player chooser, modal/input cleanup, target badge | 32 assertions passed |
+| Native practice startup | Passed |
+| Four real ENet processes: avatar, jump, PASS/ACK, movement catch, scores, round two | Passed |
+| Dedicated WebSocket authority + four real clients + wrong-code probe | Passed, including jump/catch/round two and owner handoff |
+| Real Compatibility render, Mesa software GPU at 1280 × 720 | Reviewed HUD and chooser screenshots; no engine errors |
+| Web resource pack | Exported; this is a PCK, not a complete browser export |
 
-## Running correction — v0.4.0
+The renderer warned that software-driver VSync changes are unsupported. Render captures are diagnostic artifacts, not evidence of phone frame rate.
 
-The first gait was too upright and small-strided. All characters now run at 7 m/s, with a stronger forward lean, bent elbows, higher knees and faster speed-matched cadence. Trouser stripes follow separate thigh/shin bones. The menu displays v0.4.0 and web game data uses a content-hashed filename to reduce stale caches. These changes address motion; the procedural characters and environment still differ materially from the approved illustrated art direction. They should not be represented as a finished visual match.
+Not deployed by this revision: the public browser site or any online server. The workspace has no matching Web export templates, so a new complete HTML/JS/WASM browser export is not claimed. Browser/TLS interoperability, physical Android touch/safe areas, sustained GPU/thermal performance, multi-room discovery, reconnection, accounts/voice/persistence and Android APK/AAB remain outstanding. The dedicated implementation is one room per process and needs a reachable TLS proxy for HTTPS browser clients.
 
-Running update validation: 85 original rules, 38 movement checks, 98 scene/pose/camera checks (221 total), plus the four-process ENet round loop. These tests establish motion/state behavior; they do not establish visual fidelity to the approved boards.
+Run `bash tools/test.sh` for the automated suite. `tests/visual_capture.gd` can produce deterministic render captures when run with a real display/Compatibility renderer. Undo this revision by reverting its commit; save preferences and simulation rules were not migrated.

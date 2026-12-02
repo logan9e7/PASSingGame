@@ -14,7 +14,12 @@ var animation: AnimationPlayer
 var name_label: Label3D
 var role_label: Label3D
 var ring: MeshInstance3D
-var beacon: MeshInstance3D
+var beacon: Sprite3D
+var target_name: Label3D
+var _targeted := false
+var _playing := false
+var _local := false
+var _ring_eligible := false
 var _character_index := -1
 var _last := Vector3.ZERO
 var _speed := 0.0
@@ -46,15 +51,19 @@ func _ready() -> void:
 	ring.position.y = 0.055
 	ring.material_override = _material(Color("e7ce7e"))
 	add_child(ring)
-	var pointer := CylinderMesh.new()
-	pointer.top_radius = 0.16
-	pointer.bottom_radius = 0.0
-	pointer.height = 0.24
-	beacon = MeshInstance3D.new()
-	beacon.mesh = pointer
-	beacon.position.y = 2.88
-	beacon.material_override = _material(Color("ee967e"))
+	beacon = Sprite3D.new()
+	beacon.texture = preload("res://assets/ui/active_target.svg")
+	beacon.pixel_size = 0.007
+	beacon.position.y = 3.05
+	beacon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	beacon.no_depth_test = true
+	beacon.render_priority = 1
+	beacon.shaded = false
 	add_child(beacon)
+	target_name = _label(3.20, 30)
+	target_name.no_depth_test = true
+	target_name.render_priority = 2
+	target_name.outline_size = 0
 
 func update_player(data: Dictionary, state: Dictionary, local_id: int) -> void:
 	var pos: Vector2 = data.position
@@ -74,10 +83,18 @@ func update_player(data: Dictionary, state: Dictionary, local_id: int) -> void:
 	var targeted: bool = state.target == player_id
 	var playing: bool = state.phase == "playing"
 	role_label.text = "OUT" if _eliminated else "ACTIVE TARGET" if targeted and playing else "CHASER" if chasing and playing else ""
-	role_label.modulate = Color("ee967e") if targeted else Color("e9d884")
-	name_label.visible = not _first_person
-	role_label.visible = not _first_person
-	ring.visible = playing and not _eliminated and not _first_person and (targeted or chasing or player_id == local_id)
+	_targeted = targeted
+	_local = player_id == local_id
+	_playing = playing
+	target_name.text = String(data.name)
+	role_label.modulate = Color.WHITE if targeted else Color("e9d884")
+	role_label.position.y = 2.98 if targeted and playing else 2.55
+	role_label.font_size = 22 if targeted and playing else 23
+	role_label.no_depth_test = targeted and playing
+	role_label.render_priority = 2 if targeted and playing else 0
+	_update_marker_visibility()
+	_ring_eligible = playing and not _eliminated and (targeted or chasing or player_id == local_id)
+	ring.visible = _ring_eligible and not _first_person
 	beacon.visible = playing and targeted and not _eliminated and not _first_person
 
 func _choose_model(index: int) -> void:
@@ -125,17 +142,21 @@ func _process(delta: float) -> void:
 		animation.speed_scale = running_playback_rate(_speed) if next_clip == "Run" else 1.0
 		model.rotation.x = lerpf(model.rotation.x, 0.1 if next_clip == "Run" else 0.0, minf(1, delta * 12))
 	_clock += delta
-	beacon.position.y = 2.88 + sin(_clock * 3) * 0.06
+	beacon.position.y = 3.05
 	_last = global_position
 
 func set_first_person(enabled: bool) -> void:
 	_first_person = enabled
 	model.visible = not enabled and not _eliminated
-	name_label.visible = not enabled
-	role_label.visible = not enabled
-	if enabled:
-		ring.hide()
-		beacon.hide()
+	_update_marker_visibility()
+	ring.visible = _ring_eligible and not enabled
+
+func _update_marker_visibility() -> void:
+	var active_target := _playing and _targeted and not _eliminated
+	name_label.visible = not _first_person and not active_target and not _local
+	role_label.visible = not _first_person and (not _local or active_target)
+	target_name.visible = not _first_person and active_target
+	beacon.visible = not _first_person and active_target
 
 func _label(y: float, size: int) -> Label3D:
 	var result := Label3D.new()

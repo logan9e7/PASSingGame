@@ -13,3 +13,5 @@ blender -b --python tools/art/build_characters.py -- /absolute/path/to/PASSingGa
 ```
 
 All courtyard geometry, icon and synthesized cue tones are original project content. Godot engine and bundled dependency notices are distributed in `web/GODOT-NOTICES.txt` and copied into the web build. Godot/Blender tools retain their own licenses; no export templates or editor binaries are committed. This provenance record does not promise legal exclusivity of generated concept imagery.
+
+The December 2 HUD target badge (`assets/ui/active_target.svg`) is original vector UI artwork. Dust, paving and foliage textures are original seeded 128 × 128 images generated once by `arena.gd`, with mipmaps and shared materials. No external texture files or licenses were added.

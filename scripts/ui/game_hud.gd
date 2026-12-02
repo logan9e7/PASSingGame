@@ -31,7 +31,12 @@ var roster: Label
 var chatter: Label
 var acknowledgement: Button
 var start_button: Button
-var action_box: HFlowContainer
+var action_box: GridContainer
+var action_button: Button
+var action_panel: PanelContainer
+var jump_button: Button
+var view_button: Button
+var menu_button: Button
 var toast: Label
 var touch: TouchControls
 var preview: PlaygroundAvatar
@@ -79,90 +84,91 @@ func _build_hud() -> void:
 	hud_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hud_layer)
-	var top := HBoxContainer.new()
-	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 24
-	top.offset_right = -24
-	top.offset_top = 20
-	top.add_theme_constant_override("separation", 16)
-	hud_layer.add_child(top)
-	var badge := panel()
-	top.add_child(badge)
-	var identity := VBoxContainer.new()
-	badge.add_child(identity)
-	role = label("READY TO RUN", 20)
-	identity.add_child(role)
-	room_label = label("SHANTI COURT", 14)
-	identity.add_child(room_label)
-	var center := VBoxContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(center)
-	var banner := panel(PURPLE)
-	center.add_child(banner)
-	instruction = label("PASSING GAME", 25, CREAM)
+	# Three independent anchors keep the live target at the actual screen center.
+	role = label("RUNNER", 18, INK)
+	var role_pill := pill(role, CREAM)
+	role_pill.position = Vector2(24, 20)
+	hud_layer.add_child(role_pill)
+	instruction = label("WAITING FOR TARGET", 18, CREAM)
 	instruction.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	banner.add_child(instruction)
-	timer = label("SURVIVAL 00:00", 16, CREAM)
-	timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	timer.add_theme_color_override("font_shadow_color", Color("302944"))
-	timer.add_theme_constant_override("shadow_offset_y", 2)
-	center.add_child(timer)
-	var options := VBoxContainer.new()
-	top.add_child(options)
-	options.add_child(button("Change view · V", func(): view_requested.emit()))
-	options.add_child(button("Menu · Esc", func(): show_menu(true)))
-	var bottom := VBoxContainer.new()
-	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	bottom.offset_left = -390
-	bottom.offset_right = 390
-	bottom.offset_top = -160
-	bottom.offset_bottom = -42
-	hud_layer.add_child(bottom)
-	acknowledgement = button("YES · ACKNOWLEDGE PASS", func(): action_requested.emit("ack", 0))
-	bottom.add_child(acknowledgement)
-	acknowledgement.hide()
-	action_box = HFlowContainer.new()
-	action_box.alignment = FlowContainer.ALIGNMENT_CENTER
-	action_box.add_theme_constant_override("h_separation", 7)
-	bottom.add_child(action_box)
-	start_button = button("Start chase", func(): action_requested.emit("start", 0))
-	bottom.add_child(start_button)
-	start_button.hide()
-	var jump := button("JUMP", func(): action_requested.emit("jump", 0))
-	jump.focus_mode = Control.FOCUS_NONE
-	jump.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	jump.offset_left = -145
-	jump.offset_top = -132
-	jump.offset_right = -25
-	jump.offset_bottom = -35
-	hud_layer.add_child(jump)
-	toast = label("", 17, CREAM)
-	toast.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	toast.offset_left = 280
-	toast.offset_right = -190
-	toast.offset_top = 135
-	toast.offset_bottom = 210
-	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	instruction.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var target_pill := pill(instruction, Color("a7353e"))
+	target_pill.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	target_pill.offset_left = -174
+	target_pill.offset_right = 174
+	target_pill.offset_top = 20
+	hud_layer.add_child(target_pill)
+	view_button = button("Change view", func(): view_requested.emit())
+	view_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	view_button.offset_left = -180
+	view_button.offset_right = -24
+	view_button.offset_top = 20
+	hud_layer.add_child(view_button)
+	menu_button = button("Pause · Esc", func(): show_menu(true))
+	menu_button.position = Vector2(24, 80)
+	hud_layer.add_child(menu_button)
+	toast = label("", 16, CREAM)
+	toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	toast.offset_left = -250
+	toast.offset_right = 250
+	toast.offset_top = 80
 	toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.add_theme_color_override("font_outline_color", INK)
-	toast.add_theme_constant_override("outline_size", 5)
+	toast.add_theme_constant_override("outline_size", 4)
 	hud_layer.add_child(toast)
-	var hint := label("WASD / arrows · run     Space · jump     Right drag / swipe · look     V · change view", 14, CREAM)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	hint.offset_left = -380
-	hint.offset_right = 380
-	hint.offset_top = -27
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_color_override("font_outline_color", INK)
-	hint.add_theme_constant_override("outline_size", 4)
-	hud_layer.add_child(hint)
-	# Compatibility labels used by main when clearing a session; kept off the arena.
-	roster = label("")
-	root.add_child(roster)
-	roster.hide()
-	chatter = label("")
-	root.add_child(chatter)
-	chatter.hide()
+	# Actions live above JUMP; the recipient chooser is opened deliberately.
+	var actions := VBoxContainer.new()
+	actions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	actions.offset_left = -420
+	actions.offset_right = -24
+	actions.offset_top = -160
+	actions.offset_bottom = -160
+	actions.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	hud_layer.add_child(actions)
+	action_panel = panel()
+	actions.add_child(action_panel)
+	action_box = GridContainer.new()
+	action_box.columns = 2
+	action_box.add_theme_constant_override("h_separation", 8)
+	action_box.add_theme_constant_override("v_separation", 8)
+	action_panel.add_child(action_box)
+	action_panel.hide()
+	action_button = button("Call", func(): action_panel.visible = not action_panel.visible)
+	action_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	actions.add_child(action_button)
+	acknowledgement = button("Acknowledge", func(): action_requested.emit("ack", 0))
+	acknowledgement.size_flags_horizontal = Control.SIZE_SHRINK_END
+	acknowledgement.hide()
+	actions.add_child(acknowledgement)
+	start_button = button("Start chase · 4 players required", func(): action_requested.emit("start", 0))
+	start_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	start_button.hide()
+	actions.add_child(start_button)
+	jump_button = button("JUMP", func(): action_requested.emit("jump", 0))
+	jump_button.focus_mode = Control.FOCUS_NONE
+	jump_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	jump_button.offset_left = -156
+	jump_button.offset_right = -40
+	jump_button.offset_top = -132
+	jump_button.offset_bottom = -54
+	hud_layer.add_child(jump_button)
+
+
+func pill(content: Control, color: Color) -> PanelContainer:
+	var item := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(26)
+	style.content_margin_left = 20
+	style.content_margin_right = 20
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	item.add_theme_stylebox_override("panel", style)
+	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	item.add_child(content)
+	return item
 
 func _build_menu() -> void:
 	menu = panel(Color("fbedd7"))
@@ -183,9 +189,18 @@ func _build_menu() -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", 10)
 	left_scroll.add_child(left)
-	left.add_child(label("SHANTI COURT · v0.4.0", 16, PURPLE))
+	left.add_child(label("SHANTI COURT · v0.5.0", 16, PURPLE))
 	left.add_child(label("PASSING\nGAME", 49, PURPLE))
 	left.add_child(label("Call. Chase. Pass. Survive.", 20))
+	room_label = label("SHANTI COURT", 14, PURPLE)
+	left.add_child(room_label)
+	timer = label("SURVIVAL 00:00", 16)
+	left.add_child(timer)
+	roster = label("", 14)
+	left.add_child(roster)
+	chatter = label("", 14)
+	chatter.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left.add_child(chatter)
 	left.add_child(label("YOUR PLAYGROUND NAME", 14))
 	name_input = field("Your name", "Arin")
 	left.add_child(name_input)
@@ -194,18 +209,18 @@ func _build_menu() -> void:
 	role_picker.add_item("Practice · start as runner")
 	left.add_child(role_picker)
 	left.add_child(button("Play practice · you + 5 bots", _practice))
-	if OS.has_feature("web"):
-		var note := label("Browser edition · practice with bots.\nOnline rooms are not connected yet.", 15)
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		left.add_child(note)
-	else:
+	if not OS.has_feature("web"):
 		left.add_child(button("Create private LAN room", _host))
-		ip_input = field("Host IP", "127.0.0.1")
-		left.add_child(ip_input)
-		code_input = field("6-character room code", "")
-		code_input.max_length = 6
-		left.add_child(code_input)
-		left.add_child(button("Join private room", _join))
+	ip_input = field("Server URL (wss://…) or native LAN IP", "" if OS.has_feature("web") else "127.0.0.1")
+	ip_input.max_length = 256
+	left.add_child(ip_input)
+	code_input = field("6-character room code", "")
+	code_input.max_length = 6
+	left.add_child(code_input)
+	left.add_child(button("Join private room", _join))
+	var note := label("Online rooms need a dedicated server URL.\nUse wss:// on secure browser pages.", 14)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left.add_child(note)
 	error_label = label("", 15, Color("9e433d"))
 	error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(error_label)
@@ -325,20 +340,20 @@ func update_state(state: Dictionary, local_id: int) -> void:
 	_local_id = local_id
 	var mine: Dictionary = state.players.get(local_id, {})
 	var playing: bool = state.phase == "playing"
-	room_label.text = "SHANTI COURT · ROUND %02d" % state.round
+	room_label.text = ("PRACTICE" if state.get("practice", false) else "ROOM " + String(state.get("code", ""))) + " · ROUND %02d" % state.round
 	timer.text = "CHASE " + time_string(float(state.time)) if state.chaser == local_id else "SURVIVAL " + time_string(float(mine.get("streak", 0)))
-	role.text = "YOU ARE THE CHASER" if state.chaser == local_id else "YOU ARE THE TARGET" if state.target == local_id else "YOU ARE A RUNNER"
+	role.text = "CHASER" if state.chaser == local_id else "TARGET" if state.target == local_id else "RUNNER"
 	if mine.get("eliminated", false):
-		role.text = "OUT THIS ROUND"
+		role.text = "SPECTATOR"
 	if not playing:
-		role.text = "ROUND COMPLETE" if state.phase == "ended" else "GATHER THE GANG"
+		role.text = "ROUND OVER" if state.phase == "ended" else "LOBBY"
 		instruction.text = player_name(int(state.winner)) + " MADE THE CATCH" if state.winner != 0 else "READY TO RUN?"
 		if state.phase == "ended" and _previous_phase != "ended":
 			show_notice("Next chaser: " + player_name(int(state.next_chaser)) if state.next_chaser != 0 else "Round stopped without a catch. Play again.")
 	elif state.target == 0:
 		instruction.text = "CALL A RUNNER TO BEGIN"
 	else:
-		instruction.text = "CHASING " + player_name(int(state.target)).to_upper()
+		instruction.text = player_name(int(state.target)) + " / ACTIVE TARGET"
 	if playing and state.pending != 0:
 		toast.text = "PASS to %s? Awaiting acknowledgement. %s stays the target." % [player_name(int(state.pending)), player_name(int(state.target))]
 		toast_time = 0.3
@@ -346,24 +361,34 @@ func update_state(state: Dictionary, local_id: int) -> void:
 	start_button.visible = not playing and local_id == state.host
 	start_button.disabled = state.players.size() < 4
 	start_button.text = "Play next round" if state.phase == "ended" else "Start chase · %d/4 ready" % mini(4, state.players.size())
-	acknowledgement.visible = playing and state.pending == local_id
+	acknowledgement.visible = playing and state.pending == local_id and not mine.get("eliminated", true)
 	var choices: Array = []
-	var can_call: bool = playing and state.chaser == local_id and state.target == 0
+	var can_call: bool = playing and state.chaser == local_id and state.target == 0 and not mine.get("eliminated", true)
 	var can_pass: bool = playing and state.target == local_id and not mine.get("eliminated", false)
 	if can_call or can_pass:
 		for id in state.players:
 			if id != state.chaser and id != local_id and not state.players[id].eliminated and not (can_pass and id == state.previous):
 				choices.append(id)
-	var key := str(choices) + str(can_call)
+	jump_button.visible = playing and not mine.get("eliminated", true)
+	action_button.visible = not choices.is_empty()
+	action_button.text = "Call" if can_call else "Change PASS" if state.pending != 0 else "PASS"
+	roster.text = "\n".join(state.players.values().map(func(p): return String(p.name) + (" · OUT" if p.eliminated else "")))
+	chatter.text = "\n".join(state.events.slice(0, 3))
+	var key := str([choices, can_call, state.pending, state.players.values().map(func(p): return p.name)])
 	if key != _action_key:
 		_action_key = key
+		action_panel.hide()
 		for child in action_box.get_children():
-			child.hide()
+			action_box.remove_child(child)
 			child.queue_free()
 		for id in choices:
 			var recipient: int = id
 			var kind := "call" if can_call else "pass"
-			var pick := button(("Call " if can_call else "PASS ") + player_name(id), func(): action_requested.emit(kind, recipient))
+			var pick := button(player_name(id), func():
+				action_panel.hide()
+				action_requested.emit(kind, recipient))
+			pick.custom_minimum_size.x = 165
+			pick.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			pick.focus_mode = Control.FOCUS_NONE
 			action_box.add_child(pick)
 
@@ -373,9 +398,10 @@ func show_menu(open: bool) -> void:
 	menu.visible = open
 	resume_button.disabled = not Session.active
 	leave_button.disabled = not Session.active
-	hud_layer.visible = not open
+	hud_layer.visible = not open and not modal.visible
+	action_panel.hide()
 	if touch != null:
-		touch.enabled = not open and not modal.visible
+		touch.set_enabled(not open and not modal.visible)
 		touch.reset()
 	menu_changed.emit(open)
 
@@ -411,7 +437,7 @@ func _host() -> void:
 func _join() -> void:
 	if not _valid_name(): return
 	if ip_input.text.strip_edges().is_empty():
-		error_label.text = "Enter the host IP."
+		error_label.text = "Enter the server URL or host IP."
 		ip_input.grab_focus()
 		return
 	if code_input.text.strip_edges().length() != 6:
@@ -424,18 +450,20 @@ func _open_modal(text: String) -> void:
 	_focus_return = get_viewport().gui_get_focus_owner()
 	modal_text.text = text
 	modal.show()
-	touch.enabled = false
+	touch.set_enabled(false)
+	hud_layer.hide()
 	menu_changed.emit(true)
 
 func close_modal() -> void:
 	modal.hide()
-	touch.enabled = not menu.visible
+	touch.set_enabled(not menu.visible)
+	hud_layer.visible = not menu.visible
 	menu_changed.emit(menu.visible)
 	if is_instance_valid(_focus_return):
 		_focus_return.grab_focus()
 
 func _rules() -> void:
-	_open_modal("[font_size=28]THE WAY WE PLAYED.[/font_size]\n\nFour or more players. One chaser. One active target.\n\nThe chaser calls a runner. Only touching that target counts. The target can PASS to another runner. The recipient must acknowledge; until then the old target stays active. A catch before acknowledgement wins.\n\nUnlimited passing, but no immediate pass back. Crossing the yellow line eliminates you this round. There are no safe zones. The caught player becomes the next chaser.\n\nRun and use one jump. Every character has the same movement and collision size.\n\nWASD/arrows: run. Space: jump. Right drag/swipe: look. V or Change view: switch first/third person. Touch: left joystick and Jump.\n\nThe browser edition is practice with bots. Native builds also support private LAN rooms. Buttons represent calls and verbal acknowledgement; microphone input is not connected.")
+	_open_modal("[font_size=28]THE WAY WE PLAYED.[/font_size]\n\nFour or more players. One chaser. One active target.\n\nThe chaser calls a runner. Only touching that target counts. The target can PASS to another runner. The recipient must acknowledge; until then the old target stays active. A catch before acknowledgement wins.\n\nUnlimited passing, but no immediate pass back. Crossing the yellow line eliminates you this round. There are no safe zones. The caught player becomes the next chaser.\n\nRun and use one jump. Every character has the same movement and collision size.\n\nWASD/arrows: run. Space: jump. Right drag/swipe: look. V or Change view: switch first/third person. Touch: left joystick and Jump.\n\nPractice works offline. Online rooms require a dedicated server URL and room code; native builds also support LAN rooms. Buttons represent calls and verbal acknowledgement; microphone input is not connected.")
 
 func _records() -> void:
 	var text := "[font_size=28]SURVIVAL RECORDS[/font_size]\n\n"
@@ -464,7 +492,7 @@ func label(text: String, size: int = 18, color: Color = INK) -> Label:
 func button(text: String, callback: Callable) -> Button:
 	var result := Button.new()
 	result.text = text
-	result.custom_minimum_size.y = 46
+	result.custom_minimum_size.y = 52
 	result.pressed.connect(callback)
 	return result
 
