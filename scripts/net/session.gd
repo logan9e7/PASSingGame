@@ -89,7 +89,7 @@ func host_room(display_name: String, color: int, port: int = DEFAULT_PORT) -> Er
 	return OK
 
 # One dedicated authoritative room per process; TLS terminates at the proxy.
-func serve_room(code: String, port: int = 24568) -> Error:
+func serve_room(code: String, port: int = 24568, bind_address: String = "0.0.0.0") -> Error:
 	if OS.has_feature("web"):
 		return ERR_UNAVAILABLE
 	var clean_code := code.strip_edges().to_upper()
@@ -97,7 +97,7 @@ func serve_room(code: String, port: int = 24568) -> Error:
 		return ERR_INVALID_PARAMETER
 	leave(false)
 	var peer := WebSocketMultiplayerPeer.new()
-	var error := peer.create_server(port, "0.0.0.0")
+	var error := peer.create_server(port, bind_address)
 	if error != OK:
 		return error
 	multiplayer.multiplayer_peer = peer
